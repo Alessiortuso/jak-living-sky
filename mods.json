@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "sourceName": "Jak Living Sky",
-  "lastUpdated": "2026-11-27T10:00:00Z",
+  "lastUpdated": "2026-12-17T10:11:29Z",
   "mods": {
     "jak-living-sky": {
       "displayName": "Jak and Daxter: Dark Eco Rising",
@@ -22,6 +22,18 @@
       "coverArtUrl": null,
       "thumbnailArtUrl": null,
       "versions": [
+        {
+          "version": "2.2",
+          "publishedDate": "2026-12-17T10:11:29Z",
+          "assets": {
+            "windows": "https://github.com/Alessiortuso/jak-living-sky/releases/download/v2.2/Jak-Living-Sky-v2.2.zip",
+            "linux": null,
+            "macos": null
+          },
+          "supportedGames": [
+            "jak1"
+          ]
+        },
         {
           "version": "2.1",
           "publishedDate": "2026-11-27T10:00:00Z",
