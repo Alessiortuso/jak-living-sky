@@ -1,11 +1,12 @@
-# Jak and Daxter: Dark Eco Rising
+# Jak and Daxter: Eco Reforged
 
 (formerly Jak Living Sky)
 
-A mod for Jak and Daxter: The Precursor Legacy on [OpenGOAL](https://opengoal.dev), with new graphics
-and living weather, and Jak 2's Dark Jak: fill the dark eco ring by beating corrupted enemies and turn into him,
-with Jak 2's moves, sounds, lightning, horns and final blast (sold in the merchant's shop once Klaww is beaten in his
-arena). It is based on
+A mod for Jak and Daxter: The Precursor Legacy on [OpenGOAL](https://opengoal.dev) that reworks the game with new
+mechanics: white eco dropped by enemies, a currency for the white eco merchant's shop and lost when you die; enemies
+corrupted by dark eco, stronger, whose dark eco turns Jak into Jak 2's Dark Jak; the merchant's arena fights, up to a
+rematch with Klaww; Brume Village to explore; living weather and new graphics. The new rules can be turned off in the
+in-game menu (\). It is based on
 [Jak Enhanced Trilogy](https://github.com/stichlola/jak-enhanced-trilogy) by stichlola, whose README
 follows.
 

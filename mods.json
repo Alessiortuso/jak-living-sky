@@ -4,16 +4,16 @@
   "lastUpdated": "2026-12-17T10:11:29Z",
   "mods": {
     "jak-living-sky": {
-      "displayName": "Jak and Daxter: Dark Eco Rising",
-      "description": "Jak and Daxter with a living world and Jak 2's Dark Jak. Living weather and new graphics: clouds, mist, rain, snow, day and night, sun and shadows, reflections, vegetation. Beat corrupted enemies to fill the dark eco ring and turn into Dark Jak, with Jak 2's moves, sounds, lightning, horns and final blast. A white eco merchant runs a shop and an arena of four fights, up to a rematch with Klaww. Optional harder rules: white eco from enemies, lost when you die. Based on Jak Enhanced Trilogy by stichlola. Includes Brume Village by Cuttlefishthesage and the PDS sentinel from The Forgotten Lands by Kuitar5, used with their permission, and The JET-Board Legacy by Hat Kid (ISC license).",
+      "displayName": "Jak and Daxter: Eco Reforged",
+      "description": "Jak and Daxter reworked with new mechanics. Defeated enemies drop white eco, a currency you spend in a merchant's shop on more health, longer eco powers and new abilities, and lose when you die. Enemies corrupted by dark eco are stronger and hit harder, more of them the further you go; they drop dark eco that fills Jak's ring to turn into Dark Jak, with Jak 2's moves, sounds and final blast. The merchant also runs an arena of four fights, up to a rematch with Klaww, with prizes like the JET-Board (The JET-Board Legacy by Hat Kid, ISC license). Explore Brume Village, a new area made by Cuttlefishthesage, and fight the PDS sentinel from The Forgotten Lands by Kuitar5, both used with their permission. Living weather and new graphics: clouds, mist, rain, snow, day and night, sun and shadows, reflections. The new rules can be turned off in the in-game menu (\\). Based on Jak Enhanced Trilogy by stichlola.",
       "authors": [
         "Alessiortuso",
         "stichlola"
       ],
       "tags": [
+        "gameplay",
         "visual",
-        "weather",
-        "gameplay"
+        "weather"
       ],
       "supportedGames": [
         "jak1"

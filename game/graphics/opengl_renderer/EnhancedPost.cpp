@@ -5798,7 +5798,7 @@ void EnhancedPost::draw_menu() {
   }
   drawn_frame = ImGui::GetFrameCount();
   // no close button: \ or F1 closes it (and gives the mouse back to the camera); Select + R3 on a pad
-  if (!ImGui::Begin("Dark Eco Rising  ( \\, F1 or Select+R3 closes )", nullptr,
+  if (!ImGui::Begin("Eco Reforged  ( \\, F1 or Select+R3 closes )", nullptr,
                     ImGuiWindowFlags_AlwaysAutoResize)) {
     ImGui::End();
     return;
