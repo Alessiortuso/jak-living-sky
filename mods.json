@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "sourceName": "Jak Living Sky",
-  "lastUpdated": "2026-12-17T10:11:29Z",
+  "lastUpdated": "2026-12-17T10:22:01Z",
   "mods": {
     "jak-living-sky": {
       "displayName": "Jak and Daxter: Eco Reforged",
@@ -22,6 +22,18 @@
       "coverArtUrl": null,
       "thumbnailArtUrl": null,
       "versions": [
+        {
+          "version": "2.3",
+          "publishedDate": "2026-12-17T10:22:01Z",
+          "assets": {
+            "windows": "https://github.com/Alessiortuso/jak-living-sky/releases/download/v2.3/Jak-Living-Sky-v2.3.zip",
+            "linux": null,
+            "macos": null
+          },
+          "supportedGames": [
+            "jak1"
+          ]
+        },
         {
           "version": "2.2",
           "publishedDate": "2026-12-17T10:11:29Z",
