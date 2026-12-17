@@ -356,7 +356,7 @@ void enhanced_shortcuts(const SDL_Event& event) {
     return;
   }
   // F4: the in-game editor (photo mode with its tools), in and out
-  if (key == SDLK_F4 && !enhanced_light()) {
+  if (key == SDLK_F4) {
     enhanced_editor_toggle();
     return;
   }
@@ -366,8 +366,8 @@ void enhanced_shortcuts(const SDL_Event& event) {
       which = i;
     }
   }
-  // (Enhanced Light: only the menu's)
-  if (enhanced_light() && which > 0) {
+  // (Enhanced Light: all but the next game's, the mod's build Jak 1 alone)
+  if (enhanced_light() && which == 3) {
     return;
   }
   switch (which) {

@@ -649,6 +649,9 @@
 ;; Jak Living Sky: a character's animation forced from outside it, just before its joints are worked out (the
 ;; scenes made in the game: mod-custom-code.gc, cutscene-puppet-hook)
 (define *ja-post-hook* (the-as (function process-drawable none) #f))
+;; Jak Living Sky: a character's animations drawn as others, just while its joints are worked out, put back after
+;; (#t: swapped in, #f: put back): Dark Jak's moves, Jak 2's (target2.gc, dark-anim-swap)
+(define *ja-swap-hook* (the-as (function process-drawable symbol none) #f))
 
 ;; WARN: Function ja-post has a return type of none, but the expression builder found a return statement.
 (defbehavior ja-post process-drawable ()
@@ -657,11 +660,14 @@
       (logclear! (-> self draw status) (draw-status no-anim no-skeleton-update))
       (when (nonzero? (-> self skel))
         (if *ja-post-hook* (*ja-post-hook* self))
+        (if *ja-swap-hook* (*ja-swap-hook* self #t))
         (evaluate-joint-control self)
         (when (or (logtest? (-> self skel status) (janim-status inited)) gp-1)
           (do-joint-math! self)
+          (if *ja-swap-hook* (*ja-swap-hook* self #f))
           (if (and gp-1 (type-type? (-> self root type) collide-shape)) (update-transforms! (the-as collide-shape (-> self root))))
-          (return #f))))
+          (return #f))
+        (if *ja-swap-hook* (*ja-swap-hook* self #f))))
     ;; og:preserve-this added matrix-engine check for PC port
     (if (< (-> *matrix-engine* length) MATRIX_ENGINE_AMOUNT)
       (let ((v1-24 *matrix-engine*)) (set! (-> v1-24 (-> v1-24 length)) (process->handle self)) (+! (-> v1-24 length) 1))))

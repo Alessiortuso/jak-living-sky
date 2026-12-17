@@ -14,6 +14,10 @@
 (define-extern target-post (function none :behavior target))
 ;; Jak Living Sky: Dark Jak's discharge (nav-enemy.gc)
 (define-extern soul-dark-jak-blast (function vector float none))
+;; Jak Living Sky: Dark Jak as in Jak 2 (target2.gc): his jump, landing and standing Jak 2's own, played as Jak 2 plays them
+(define-extern dark-jak-jak2? (function symbol))
+(define-extern darkjak2-anim (function string art-joint-anim))
+(define-extern dark-jump-group? (function art-joint-anim symbol))
 
 (define-extern target-walk-event-handler (function process int symbol event-message-block object :behavior target))
 
@@ -150,6 +154,36 @@
                  (joint-control-channel-group-eval! s5-1 (the-as art-joint-anim #f) num-func-seek!))))))
        #f)
       ((and (= (-> self control ground-pat material) (pat-material ice)) (< 16384.0 (-> self control ctrl-xz-vel))) #f)
+      ;; Jak Living Sky: Dark Jak lands as in Jak 2: from his jump or a fall, its darkjak-jump-land whole; from an attack
+      ;; in the air or a flop, from its aframe 42 (its frame 1 here)
+      ((and (dark-jak-jak2?)
+            (let ((g (ja-group)))
+              (or (dark-jump-group? g)
+                  (= g eichar-jump-ja)
+                  (= g eichar-jump-loop-ja)
+                  (= g eichar-launch-jump-ja)
+                  (= g eichar-launch-jump-loop-ja)
+                  (= g eichar-duck-high-jump-ja))))
+       (ja-channel-push! 1 (seconds 0.02))
+       (ja-no-eval :group! (darkjak2-anim "eichar-darkjak-jump-land") :num! (seek!) :frame-num 0.0)
+       (until (ja-done? 0)
+         (suspend)
+         (ja :num! (seek!)))
+       #f)
+      ((and (dark-jak-jak2?)
+            (let ((g (ja-group)))
+              (or (= g eichar-attack-from-jump-ja)
+                  (= g eichar-attack-from-jump-loop-ja)
+                  (= g eichar-attack-from-jump-end-ja)
+                  (= g eichar-moving-flop-down-land-ja)
+                  (= g eichar-flop-down-land-ja)
+                  (= g eichar-attack-uppercut-ja))))
+       (ja-channel-push! 1 (seconds 0.04))
+       (ja-no-eval :group! (darkjak2-anim "eichar-darkjak-jump-land") :num! (seek!) :frame-num 1.0)
+       (until (ja-done? 0)
+         (suspend)
+         (ja :num! (seek!)))
+       #f)
       ((let ((v1-95 (ja-group)))
          (or (or (= v1-95 eichar-jump-loop-ja) (= v1-95 eichar-launch-jump-ja) (= v1-95 eichar-launch-jump-loop-ja))
              (and (ja-group? eichar-jump-ja) (>= (ja-aframe-num 0) 38.0))))
@@ -221,6 +255,9 @@
 
 (define-extern *enhanced-nap-wanted* int)
 (define-extern target-enhanced-nap (state target))
+;; Jak Living Sky: Dark Jak's punches and spin, Jak 2's (target2.gc)
+(define-extern target-dark-punch (state target))
+(define-extern target-dark-spin (state target))
 
 (defstate target-stance (target)
   :event target-standard-event-handler
@@ -361,6 +398,14 @@
                (ja :chan 1 :num! (chan 0))
                (ja :chan 2 :num! (chan 0))))
             ((and (ja-group? eichar-walk-ja) (>= (-> self control ctrl-xz-vel) 5734.4)) (set! s5-0 45))))
+        ;; Jak Living Sky: Dark Jak stands as in Jak 2: its darkjak-stance alone, looped at its own pace (no slopes' blends)
+        (when (dark-jak-jak2?)
+          (if (!= (ja-group) (darkjak2-anim "eichar-darkjak-stance")) (ja-channel-push! 1 (the-as time-frame s5-0)))
+          (ja :group! (darkjak2-anim "eichar-darkjak-stance"))
+          (while (dark-jak-jak2?)
+            (suspend)
+            (ja :num! (loop!)))
+          (go target-stance))
         (if (not (and (ja-group? eichar-stance-loop-ja) (= (ja-group-size) 3))) (ja-channel-push! 3 (the-as time-frame s5-0)))
         (ground-tween-initialize gp-0
                                  (the-as uint 0)
@@ -482,7 +527,7 @@
                                (= v1-146 eichar-attack-uppercut-ja)
                                (= v1-146 eichar-flop-down-land-ja)
                                (= v1-146 eichar-moving-flop-down-land-ja))
-                           (and (ja-group? eichar-jump-ja) (< 30.0 (ja-aframe-num 0))))
+                           (and (or (ja-group? eichar-jump-ja) (dark-jump-group? (ja-group))) (< 30.0 (ja-aframe-num 0))))
                        (< 12288.0 (-> self control ctrl-xz-vel))))
                 (let ((s5-4 (ja-group))
                       (f30-2 (-> self control ground-impact-vel)))
@@ -490,12 +535,12 @@
                     ((eichar-wheel-flip-ja eichar-attack-from-jump-end-ja) (ja-channel-push! 1 (seconds 0.05)))
                     (else (ja-channel-set! 1)))
                   (cond
-                    ((< (the-as float (if (= s5-4 eichar-jump-ja) 77824.0 102400.0)) f30-2)
+                    ((< (the-as float (if (or (= s5-4 eichar-jump-ja) (dark-jump-group? s5-4)) 77824.0 102400.0)) f30-2)
                      (ja-no-eval :group! eichar-run-squash-ja :num! (seek! (ja-aframe (the-as float 3.0) 0) 1.00001) :frame-num 0.0)
                      (until (ja-done? 0)
                        (suspend)
                        (ja :num! (seek! (ja-aframe (the-as float 3.0) 0) 1.00001))))
-                    ((< (the-as float (if (= s5-4 eichar-jump-ja) 61440.0 102400.0)) f30-2)
+                    ((< (the-as float (if (or (= s5-4 eichar-jump-ja) (dark-jump-group? s5-4)) 61440.0 102400.0)) f30-2)
                      (ja-no-eval :group!
                                  eichar-run-squash-ja
                                  :num!
@@ -522,14 +567,17 @@
                 (set! f28-0 30.0)
                 (set! f30-0 1.0)
                 (ja-channel-set! 7))
-               ((ja-group? eichar-jump-ja) (ja-channel-push! 7 (seconds 0.05)) (set! gp-0 #t))
+               ((or (ja-group? eichar-jump-ja) (dark-jump-group? (ja-group))) (ja-channel-push! 7 (seconds 0.05)) (set! gp-0 #t))
                ((ja-group? eichar-smack-surface-ja) (ja-channel-push! 7 (seconds 0.15)))
+               ;; Jak Living Sky: Dark Jak sets off as in Jak 2: blended in over 0.1 s, his walk from its aframe 55 (of 60)
+               ((dark-jak-jak2?) (ja-channel-push! 7 (seconds 0.1)) (set! f28-0 -1.0))
                (else (ja-channel-push! 7 (seconds 0.05)))))))
         (set! (-> self skel root-channel 3 command) 'push)
         (set! (-> self skel root-channel 6 command) 'stack)
         (ja :group! eichar-walk-ja)
-        (let ((f28-1 (ja-aframe f28-0 0)))
-          (ja :group! eichar-walk-ja :num! (identity f28-1) :frame-interp 0.0 :dist (-> *TARGET-bank* walk-cycle-dist))
+        (let ((f28-1 (if (< f28-0 0.0) (* 0.9166667 (the float (+ (-> (ja-group) data 0 length) -1))) (ja-aframe f28-0 0))))
+          ;; Jak Living Sky: Dark Jak's walk and run cycles Jak 2's: 3 m and 6.6 m a step-cycle
+          (ja :group! eichar-walk-ja :num! (identity f28-1) :frame-interp 0.0 :dist (if (dark-jak-jak2?) 12288.0 (-> *TARGET-bank* walk-cycle-dist)))
           (ja :chan 1
               :group!
               eichar-walk-down-ja
@@ -554,7 +602,7 @@
               :num! (identity f28-1)
               :frame-interp 0.0
               :dist (-> *TARGET-bank* run-side-cycle-dist))
-          (ja :chan 3 :group! eichar-run-ja :num! (identity f28-1) :frame-interp 0.0 :dist (-> *TARGET-bank* run-cycle-dist)))
+          (ja :chan 3 :group! eichar-run-ja :num! (identity f28-1) :frame-interp 0.0 :dist (if (dark-jak-jak2?) 27033.6 (-> *TARGET-bank* run-cycle-dist))))
         (let ((f28-2 0.0)
               (f26-1 0.0))
           (loop
@@ -564,6 +612,10 @@
                     (seek f30-0
                           (fmax 0.0 (fmin 1.0 (* 0.000048828126 (+ -16384.0 (-> self control ctrl-xz-vel)))))
                           (* 2.0 (seconds-per-frame))))
+              ;; Jak Living Sky: Dark Jak, turning (10 to 20 degrees off), runs less (to 0.7): Jak 2's
+              (when (dark-jak-jak2?)
+                (let ((ang (fabs (deg-diff (quaternion-y-angle (-> self control dir-targ)) (y-angle (-> self control))))))
+                  (set! f30-0 (seek f30-0 (lerp-scale f30-0 (* 0.7 f30-0) ang 1820.4445 3640.889) (* 2.0 (seconds-per-frame))))))
               (let ((v1-317 (-> self skel effect))) (set! (-> v1-317 channel-offset) (if (< 0.5 f30-0) 3 0)))
               0
               (let ((f0-64 (fabs (- f22-0 f28-2)))) (set! f28-2 (seek f28-2 f22-0 (fmax 0.05 (fmin 0.2 (/ f0-64 4))))))
@@ -897,13 +949,21 @@
              (seconds-per-frame)))
   :code
     (behavior ((arg0 float) (arg1 float) (arg2 surface))
-      (ja-channel-push! 2 (seconds 0.05))
-      (ja :group! eichar-jump-ja :num! min)
-      (ja :chan 1 :group! eichar-jump-forward-ja :num! (chan 0) :frame-interp (-> self control unknown-float122))
-      (suspend)
-      (ja :group! eichar-jump-ja :num! (+!))
-      (ja :chan 1 :group! eichar-jump-forward-ja :num! (chan 0) :frame-interp (-> self control unknown-float122))
-      (suspend)
+      (cond
+        ;; Jak Living Sky: Dark Jak jumps as in Jak 2: its darkjak-jump alone, from its start, its pace held back to
+        ;; the top of the jump as Jak 1's is (aframe 20)
+        ((dark-jak-jak2?)
+         (ja-channel-push! 1 (seconds 0.05))
+         (ja :group! (darkjak2-anim "eichar-darkjak-jump") :num! min)
+         (suspend))
+        (else
+         (ja-channel-push! 2 (seconds 0.05))
+         (ja :group! eichar-jump-ja :num! min)
+         (ja :chan 1 :group! eichar-jump-forward-ja :num! (chan 0) :frame-interp (-> self control unknown-float122))
+         (suspend)
+         (ja :group! eichar-jump-ja :num! (+!))
+         (ja :chan 1 :group! eichar-jump-forward-ja :num! (chan 0) :frame-interp (-> self control unknown-float122))
+         (suspend)))
       (until (ja-done? 0)
         (let ((f30-0 (vector-dot (-> self control dynam gravity-normal) (-> self control transv)))
               (f0-8 (- 20.0 (ja-aframe-num 0)))
@@ -914,7 +974,7 @@
                   (the-as float
                           (if v1-45 (fmin (fmin 3.0 f0-8) (/ (* 5.0 f0-8) (the float (time-to-apex f30-0 (the-as float -245760.0))))) 1.0))))
           (joint-control-channel-group-eval! gp-1 (the-as art-joint-anim #f) num-func-seek!))
-        (ja :chan 1 :num! (chan 0) :frame-interp (-> self control unknown-float122))
+        (if (>= (ja-group-size) 2) (ja :chan 1 :num! (chan 0) :frame-interp (-> self control unknown-float122)))
         (suspend))
       (target-falling-anim -1 (seconds 0.2)))
   :post target-post)
@@ -979,14 +1039,20 @@
              (seconds-per-frame)))
   :code
     (behavior ((arg0 float) (arg1 float))
-      (ja-channel-push! 2 (seconds 0.05))
       (effect-control-method-10 (-> self skel effect) 'jump-double (the-as float -1.0) -1)
-      (ja-no-eval :group! eichar-jump-ja :num! (seek!) :frame-num (ja-aframe (the-as float 5.0) 0))
-      (ja :chan 1 :group! eichar-jump-forward-ja :num! (chan 0))
+      (cond
+        ;; Jak Living Sky: Dark Jak's second jump as in Jak 2: its darkjak-jump alone, from its aframe 7
+        ((dark-jak-jak2?)
+         (ja-channel-push! 1 (seconds 0.05))
+         (ja-no-eval :group! (darkjak2-anim "eichar-darkjak-jump") :num! (seek!) :frame-num 7.0))
+        (else
+         (ja-channel-push! 2 (seconds 0.05))
+         (ja-no-eval :group! eichar-jump-ja :num! (seek!) :frame-num (ja-aframe (the-as float 5.0) 0))
+         (ja :chan 1 :group! eichar-jump-forward-ja :num! (chan 0))))
       (until (ja-done? 0)
         (suspend)
         (ja :num! (seek!))
-        (ja :chan 1 :num! (chan 0) :frame-interp (-> self control unknown-float122)))
+        (if (>= (ja-group-size) 2) (ja :chan 1 :num! (chan 0) :frame-interp (-> self control unknown-float122))))
       (target-falling-anim -1 (seconds 0.2)))
   :post target-post)
 
@@ -1223,6 +1289,7 @@
       (target-exit))
   :code
     (behavior ()
+      (if (dark-jak-jak2?) (go target-dark-spin))
       (ja-channel-push! 1 (seconds 0.05))
       (ja-no-eval :group!
                   eichar-attack-from-stance-ja
@@ -1342,6 +1409,7 @@
           (level-hint-spawn (text-id misty-eco-red-first-use) "sksp0072" (the-as entity #f) *entity-pool* (game-task none)))))
   :code
     (behavior ()
+      (if (dark-jak-jak2?) (go target-dark-punch))
       (if (logtest? (-> self water flag) (water-flag touch-water)) (sound-play "swim-stroke"))
       (ja-channel-push! 1 (seconds 0.02))
       (ja :group! eichar-attack-punch-ja :num! min)
@@ -1657,26 +1725,6 @@
                                               (the-as float 28672.0)
                                               (* 286720.0 DISPLAY_FPS_RATIO 0.016666668) ;; og:preserve-this changed for high fps
                                               )))
-                              (set! (-> arg0 control root-prim local-sphere w) f0-3)
-                              f0-3)))))
-          ;; Jak Living Sky: Dark Jak's dive ends in a dark bomb: the blast spreads to 12 m, purple
-          (when *dark-jak*
-            (cpad-set-buzz! (-> *cpad-list* cpads 0) 1 255 (seconds 0.6))
-            (activate! *camera-smush-control* 1228.8 37 600 1.0 0.995)
-            (sound-play "death-darkeco" :pitch -0.9)
-            (launch-particles (-> *part-id-table* 3003) (-> self control trans))
-            (launch-particles (-> *part-id-table* 3003) (-> self control trans))
-            ;; and a discharge: an arc to each enemy within 12 m, thrown back and stunned
-            (soul-dark-jak-blast (-> self control trans) (meters 12))
-            (sound-play "shield-zap")
-            (let ((s5-2 (process-spawn touch-tracker :init touch-tracker-init (-> self control trans) 4096.0 40 :to self)))
-              (send-event (ppointer->process s5-2) 'event 'attack 'flop)
-              (send-event (ppointer->process s5-2)
-                          'function
-                          (lambda ((arg0 target))
-                            (let ((f0-3 (seek (-> arg0 control root-prim local-sphere w)
-                                              (the-as float 49152.0)
-                                              (* 409600.0 DISPLAY_FPS_RATIO 0.016666668))))
                               (set! (-> arg0 control root-prim local-sphere w) f0-3)
                               f0-3)))))
           (go target-flop-hit-ground gp-1)))

@@ -317,8 +317,10 @@
            (go target-warp-in s5-6 (-> arg0 trans))))
         (else (suspend-for (seconds 0.05))))
       (set-continue! *game-info* arg0)
-      ;; Jak Living Sky: the merchant's sentinel fight starts here; dying in it, it's lost: Jak back at misty-silo
-      (if (string= (-> arg0 name) "misty-pds") (set-continue! *game-info* "misty-silo"))
+      ;; Jak Living Sky: the merchant's sentinel fight (and Klaww's) starts here; dying in it, it's lost: Jak back at
+      ;; misty-silo
+      (if (or (string= (-> arg0 name) "misty-pds") (string= (-> arg0 name) "misty-klaww"))
+        (set-continue! *game-info* "misty-silo"))
       (runs-on-jak-spawn)
       (when *auto-continue*
         (let ((s5-8 (next-level (-> arg0 level))))
@@ -645,7 +647,7 @@
                   (else
                    (pickup-collectable! (-> self fact) (pickup-type eco-green) (the-as float -1000.0) (the-as handle #f))
                    (go target-death (-> gp-0 mode)))))
-               (('drown-death 'sharkey 'lava 'dark-eco-pool 'ogreboss-super-boulder 'melt 'instant-death)
+               (('drown-death 'sharkey 'lava 'dark-eco-pool 'ogreboss-super-boulder 'melt 'instant-death 'board-heat) ;; Jak Living Sky: board-heat (klawwarena-obs.gc)
                 (pickup-collectable! (-> self fact) (pickup-type eco-green) (the-as float -1000.0) (the-as handle #f))
                 (if (= (-> self game mode) 'play) (go target-death (-> gp-0 mode))))
                (('death) (pickup-collectable! (-> self fact) (pickup-type eco-green) (the-as float -1000.0) (the-as handle #f)))
@@ -789,6 +791,38 @@
                  (set! f30-1 (seek f30-1 (the-as float 0.05) (* 1.5 (seconds-per-frame))))
                  (set! (-> gp-4 param 1) f30-1)
                  (joint-control-channel-group-eval! gp-4 (the-as art-joint-anim #f) num-func-seek!))))))
+        ;; Jak Living Sky: the JET-Board overheated (the Klaww rematch, klawwarena-obs.gc): blown up as the Zoomer is
+        ;; (racer-states.gc, target-racing-death), its sound, its blast and Jak's own fall from it (the Zoomer's, when
+        ;; it's loaded: Misty)
+        (('board-heat)
+         (sound-play "zoomer-explode")
+         (let ((grp (-> *part-group-id-table* 116)))
+           (if (and (nonzero? grp) grp)
+               (process-spawn part-tracker :init part-tracker-init grp -1 #f #f #f (-> self control trans) :to *entity-pool*)))
+         (let ((anim (the-as art-joint-anim #f)))
+           (let ((ag (-> self draw art-group)))
+             (when (< 139 (-> ag length))
+               (let ((e (-> ag data 139)))
+                 (if (and (nonzero? e) e (type-type? (-> e type) art-joint-anim) (string= (-> e name) "eichar-racer-death-explode"))
+                     (set! anim (the-as art-joint-anim e))))))
+           (cond
+             (anim
+              (ja-channel-push! 1 (seconds 0.1))
+              (ja-no-eval :group! anim :num! (seek!) :frame-num 0.0)
+              (until (ja-done? 0)
+                (send-event *camera* 'joystick 0.0 1.0)
+                (seek! (-> self control draw-offset y) 6144.0 (* 12288.0 (seconds-per-frame)))
+                (if (>= (ja-aframe-num 0) 245.0) (set-forward-vel (/ (-> self control ctrl-xz-vel) 2)))
+                (suspend)
+                (ja :num! (seek!)))
+              (set! (-> self control draw-offset y) 0.0))
+             (else
+              (format 0 "[board] overheat: the Zoomer's fall not loaded~%")
+              (clear-collide-with-as (-> self control))
+              (set! (-> self post-hook) target-no-ja-move-post)
+              (ja-channel-set! 0)
+              (ja-post)
+              (suspend-for (seconds 2))))))
         (('lava 'dark-eco-pool 'melt)
          (let ((s5-1 (handle->process (-> self attack-info attacker))))
            (when (if (and (nonzero? s5-1) (type-type? (-> s5-1 type) water-vol)) s5-1)

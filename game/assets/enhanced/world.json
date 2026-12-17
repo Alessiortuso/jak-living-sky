@@ -21,6 +21,7 @@
       {"zone": "jungle", "prefixes": ["jungle"]},
       {"zone": "swamp", "prefixes": ["swamp"]},
       {"zone": "misty", "prefixes": ["misty"]},
+      {"zone": "klaww-lava", "prefixes": ["klawwarena"]},
       {"zone": "snow", "prefixes": ["snow"]},
       {"zone": "volcano", "prefixes": ["firecanyon", "village3", "lavatube", "ogre"]},
       {"zone": "under", "prefixes": ["sunken", "maincave", "darkcave", "robocave"]},
@@ -221,6 +222,13 @@
       "night": {"lift": [0, 0.006, 0.02], "gain": [0.96, 0.98, 1.02], "saturation": 0.9, "contrast": 0.05, "warmth": -0.02, "clouds": 0.75},
       "weather": {"mist": 0.9, "wet": 0.4, "harder": {"rain": 0.4, "wet": 0.6}, "harder_from": 60, "harder_to": 160},
       "ambience": {"crickets": 0.4, "wind": 0.2, "waves": 0.5}
+    },
+    // Jak Living Sky: the Klaww rematch on Misty's arena, its floor lava: Misty's look, the air shimmering over the lava
+    "klaww-lava": {
+      "day": {"lift": [0.008, 0.006, 0.002], "gain": [1.0, 0.99, 0.92], "saturation": 0.95, "contrast": 0.05, "warmth": 0.02, "clouds": 0.75},
+      "night": {"lift": [0.006, 0.006, 0.016], "gain": [0.98, 0.98, 1.0], "saturation": 0.92, "contrast": 0.05, "warmth": 0.0, "clouds": 0.75},
+      "weather": {"heat": 1.0, "mist": 0.3},
+      "ambience": {"wind": 0.2, "waves": 0.3}
     },
     // Snowy Mountain: cold, blue shadows; it always snows, harder now and then
     "snow": {

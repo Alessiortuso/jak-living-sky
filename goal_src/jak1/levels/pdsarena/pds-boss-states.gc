@@ -27,7 +27,7 @@
                 (else (-> this enemy-types-1))))
          (type-rand (case stage
                       ((0) 0.35)
-                      ((1) 0.9)
+                      ((1) 0.65) ;; Jak Living Sky: (the mod's 0.9: its frogs one in ten) a frog about one in three
                       ((2) 0.5)
                       (else 0.5)))
          (rand-select (if (rand-vu-percent? type-rand) 0 1)))
@@ -48,7 +48,7 @@
 (defmethod child-count ((this pds-sentinel))
   (set! (-> this child-count) 0)
   (let ((cnt-func (lambda ((p process))
-                    (when (symbol-member? (-> p type symbol) '(babak bonelurker pds-shot))
+                    (when (symbol-member? (-> p type symbol) '(babak swamp-rat pds-kermit bonelurker pds-shot))
                       (let ((sentinel (the pds-sentinel (-> (the entity-actor (entity-by-name "pdsarena-pds-sentinel-01")) extra process)))
                             (as-enemy (the nav-enemy p)))
                         (1+! (-> sentinel child-count))
@@ -78,7 +78,7 @@
 
 (defmethod clean-up-enemies ((this pds-sentinel))
   (let ((kill-func (lambda ((p process))
-                     (if (symbol-member? (-> p type symbol) '(babak bonelurker pds-shot))
+                     (if (symbol-member? (-> p type symbol) '(babak swamp-rat pds-kermit bonelurker pds-shot))
                        (deactivate p)))))
     (iterate-process-tree this kill-func *null-kernel-context*)))
 
@@ -102,7 +102,9 @@
   (set! (-> self dark-eye 0) -2)
   (set! (-> self dark-eye 1) -2)
   (logclear! (-> self nav-enemy-flags) (nav-enemy-flags navenmf12))
-  (go-virtual nav-enemy-chase))
+  (if (= (-> self type symbol) 'pds-kermit)
+    (go pds-kermit-idle)
+    (go-virtual nav-enemy-chase)))
 
 (defbehavior pds-sentinel-follow-path pds-sentinel ()
   (seek! (-> self path-pos) (if (-> self patrol-backwards?) 0.0 1.0) (/ (seconds-per-frame) (-> self patrol-speed)))

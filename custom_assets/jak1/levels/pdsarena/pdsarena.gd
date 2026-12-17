@@ -2,6 +2,8 @@
 ("PDS.DGO"
  (
   "villagep-obs.o"
+  "swamp-rat.o"
+  "kermit.o"
   "pdsarena-obs.o"
   "pds-nav.o"
   "pds-boss-part.o"
@@ -10,6 +12,8 @@
   "pds-boss-states.o"
   "eichar-pole+0-ag.go"
   "redring-ag.go"
+  "swamp-rat-ag.go"
+  "kermit-ag.go"
   "pds-sentinel-ag.go"
   "pds-gem-green-ag.go"
   "pds-gem-yellow-ag.go"

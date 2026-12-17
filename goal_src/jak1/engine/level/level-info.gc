@@ -624,6 +624,38 @@
              :disp0 'display
              :lev1 'pdsarena
              :disp1 'display)
+        ;; Jak Living Sky: the merchant's last fight, the Klaww rematch: as misty-pds (inside the arena by its way in,
+        ;; facing its centre), its level, klawwarena, beside Misty
+        (new 'static
+             'continue-point
+             :name "misty-klaww"
+             :level 'misty
+             :trans
+             (new 'static 'vector :x -714847.9 :y 120422.4 :z 3766100.5 :w 1.0)
+             :quat
+             (new 'static 'quaternion :y -0.2620 :w 0.9651)
+             :camera-trans
+             (new 'static 'vector :x -700348.5 :y 132710.4 :z 3741364.9 :w 1.0)
+             :camera-rot
+             (new 'static 'array float 9 0.8627 0.0000 0.5057 -0.1389 0.9615 0.2370 -0.4862 -0.2747 0.8295)
+             :load-commands
+             '((special "med-res-level-1" #t)
+              (special "med-res-level-2" #t)
+              (special "med-res-level-4" #t)
+              (special "med-res-level-6" #t)
+              (special "med-res-level-7" #t)
+              (special "med-res-level-8" #t)
+              (special "med-res-level-9" #t)
+              (special "med-res-level-11" #t)
+              (special "med-res-level-14" #t)
+              (special "med-res-level-22" #t)
+              (special "med-res-level-23" #t)
+              (special "fishermans-boat-2" #t))
+             :vis-nick 'mis
+             :lev0 'misty
+             :disp0 'display
+             :lev1 'klawwarena
+             :disp1 'display)
         (new 'static
              'continue-point
              :name "misty-bike"
@@ -3189,6 +3221,47 @@
        :wait-for-load #t))
 
 (cons! *level-load-list* 'pdsarena)
+
+;; Jak Living Sky: the Klaww rematch, the merchant's last arena fight: Klaww and his things only, loaded beside Misty
+;; (continue "misty-klaww"), as pdsarena. No ground of its own (a tiny mesh far below): Jak stays in Misty.
+(define klawwarena
+  (new 'static
+       'level-load-info
+       :index 32
+       :name 'klawwarena
+       :visname 'klawwarena-vis
+       :nickname 'klw
+       :packages
+       '()
+       ;; (Mountain Pass's bank: Klaww's own sounds)
+       :sound-banks
+       '(ogre)
+       :music-bank #f
+       :ambient-sounds
+       '()
+       :mood '*misty-mood*
+       :mood-func 'update-mood-misty
+       :ocean '*ocean-map-village1*
+       :sky #t
+       :sun-fade 0.25
+       :continues
+       '()
+       :tasks
+       '()
+       :priority 100
+       :load-commands
+       '()
+       :alt-load-commands
+       '()
+       :bsp-mask #xffffffffffffffff
+       :bsphere
+       (new 'static 'sphere :x (meters -197.28) :y (meters 28.0) :z (meters 958.28) :w (meters 120.0))
+       :bottom-height (meters -20)
+       :run-packages
+       '()
+       :wait-for-load #t))
+
+(cons! *level-load-list* 'klawwarena)
 
 (define test-zone
   (new 'static

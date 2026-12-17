@@ -75,25 +75,26 @@ void main() {
 
   // Jak Living Sky: corrupted by dark eco: its eyes purple and glowing, the rest pale and ashen (its shading
   // kept), as Dark Jak
-  // Dark Jak: his skin pale, shaded from slate blue in the shadows through lavender to near white in the light
-  // (a ramp on its lit brightness, the texture's detail kept); his hair grey, darker in its depths; his eyes
-  // purple and glowing; his clothes their own, a little darker
+  // Dark Jak: Jak 2's colours (its jakbsmall-*-dark textures, which it blends to as he turns): his skin a cool pale
+  // grey, his skin's lightness times 1.32 a little blue (0.98 0.98 1.04: a mid tone 0.7 0.51 0.26 goes 0.69 0.7 0.72);
+  // his hair one flat grey (0.65 0.65 0.68) under its light; his eyes purple and glowing (as they were); his clothes their own, a little darker (as they were)
   if (enh_dark > 1.5 && gfx_hack_no_tex == 0) {
-    float l = clamp(dot(color.rgb, vec3(0.3, 0.59, 0.11)) * 1.35, 0.0, 1.0);
+    const vec3 LUM = vec3(0.3, 0.59, 0.11);
+    const vec3 PALE = vec3(0.98, 0.98, 1.04) * 1.32;
+    float lum = dot(color.rgb, LUM);
     if (enh_mat == MAT_EYE) {
       // (all purple and bright, no pupils: the glow's in front of them)
       color.rgb = vec3(0.86, 0.42, 1.0);
     } else if (enh_mat == MAT_SKIN) {
-      vec3 shade = mix(vec3(0.24, 0.27, 0.46), vec3(0.62, 0.66, 0.84), smoothstep(0.0, 0.55, l));
-      color.rgb = mix(shade, vec3(0.93, 0.95, 1.0), smoothstep(0.5, 1.0, l));
+      color.rgb = lum * PALE;
     } else if (enh_mat == MAT_HAIR || enh_mat == MAT_FUR) {
-      vec3 shade = mix(vec3(0.16, 0.17, 0.21), vec3(0.6, 0.62, 0.68), smoothstep(0.0, 0.6, l));
-      color.rgb = mix(shade, vec3(0.86, 0.87, 0.9), smoothstep(0.6, 1.0, l));
+      // (its light: the lit vertex colour over its own)
+      float lk = dot(vtx_color.rgb, LUM) / max(dot(enh_base, LUM), 0.02);
+      color.rgb = vec3(0.65, 0.65, 0.68) * lk;
     } else {
       // Jak 1's skin is a white texture coloured by the model's vertex colours: told by those colours,
       // unlit (the room's light can't fool it), warm (peach, from dark to light: green two thirds of red or
-      // so, some blue, no more than green), on no cloth, leather or metal (his pants share the skin's hue);
-      // made Jak 2's Dark Jak's: its own shading kept, greyed and cooled to a pale lavender
+      // so, some blue, no more than green), on no cloth, leather or metal (his pants share the skin's hue)
       vec3 v = enh_base;
       float gr = v.g / max(v.r, 0.001);
       float br = v.b / max(v.r, 0.001);
@@ -102,9 +103,7 @@ void main() {
       if (enh_mat == MAT_CLOTH || enh_mat == MAT_LEATHER || enh_mat == MAT_METAL || enh_mat == MAT_LENS) {
         warm = 0.0;
       }
-      float lum = dot(color.rgb, vec3(0.3, 0.59, 0.11));
-      vec3 pale = vec3(lum) * vec3(0.93, 0.93, 1.06) * 1.2 + vec3(0.03, 0.03, 0.06);
-      color.rgb = mix(color.rgb * 0.9, pale, warm);
+      color.rgb = mix(color.rgb * 0.9, lum * PALE, warm);
     }
   } else if (enh_dark > 0.5 && gfx_hack_no_tex == 0) {
     if (enh_mat == MAT_EYE) {

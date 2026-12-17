@@ -740,6 +740,16 @@ void setup_alpha_from_material(const tinygltf::Material& material, DrawMode* mod
   } else if (material.alphaMode == "BLEND") {
     mode->enable_ab();
     mode->set_alpha_blend(DrawMode::AlphaBlend::SRC_DST_SRC_DST);
+    // Jak Living Sky: extras {"blend": "add"}: added to what's behind (a glow: Jak 2's dark bomb dome's);
+    // "add-alpha": added, by its alpha (Jak 2's shockwave's)
+    if (material.extras.Has("blend") && material.extras.Get("blend").IsString()) {
+      const auto& blend = material.extras.Get("blend").Get<std::string>();
+      if (blend == "add") {
+        mode->set_alpha_blend(DrawMode::AlphaBlend::SRC_0_FIX_DST);
+      } else if (blend == "add-alpha") {
+        mode->set_alpha_blend(DrawMode::AlphaBlend::SRC_0_SRC_DST);
+      }
+    }
     mode->set_depth_write_enable(false);
   } else {
     lg::die("Unknown GLTF alphaMode {}", material.alphaMode);

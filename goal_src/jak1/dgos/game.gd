@@ -344,6 +344,9 @@
   "darkjak-horns-ag.go" ;; Jak Living Sky: Dark Jak's horns and claws (build-actor in game.gp)
   "darkjak-claw-ag.go"
   "darkjak-turn-ag.go"
+  "darkjak2-ag.go"
+  "darkbomb-ag.go"
+  "darkshock-ag.go"
   "darkpump-ag.go" ;; Jak Living Sky: the fisherman's mission's pump
   "arenapool-ag.go" ;; Jak Living Sky: the first arena fight's mud pools
   "arenapusher-ag.go" ;; Jak Living Sky: the second arena fight's pillars (Snowy's pistons)

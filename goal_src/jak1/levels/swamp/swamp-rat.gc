@@ -63,9 +63,10 @@ swamp-rat-default-event-handler
   (none))
 
 (defmethod nav-enemy-method-38 ((this swamp-rat))
+  ;; Jak Living Sky: its info's ground (background, as it was; the PDS fight's floor too while that's on)
   (integrate-for-enemy-with-move-to-ground! (-> this collide-info)
                                             (-> this collide-info transv)
-                                            (collide-kind background)
+                                            (-> this nav-info gnd-collide-with)
                                             8192.0
                                             #t
                                             #f
@@ -248,7 +249,7 @@ swamp-rat-default-event-handler
             (vector-v++! (-> self collide-info transv) gp-0)
             (integrate-for-enemy-with-move-to-ground! (-> self collide-info)
                                                       (-> self collide-info transv)
-                                                      (collide-kind background)
+                                                      (-> self nav-info gnd-collide-with)
                                                       8192.0
                                                       #t
                                                       #f

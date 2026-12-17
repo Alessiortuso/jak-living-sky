@@ -655,6 +655,9 @@
                      (static-attack-info ((mode arg2) (vector (new 'static 'vector :y (meters 10) :w 1.0)) (shove-up (meters 10)) (angle 'up) (control 1.0))))))))
   (none))
 
+;; Jak Living Sky: the melt floor (pat-event melt) safe to ride over on the JET-Board, while set (the Klaww rematch)
+(define *melt-board-safe* #f)
+
 ;; og:j1-board added
 (defun target-board-burn-attack? ((targ target))
   (let ((lev (aif (level-get-target-inside *level*) (-> it name)))
@@ -703,7 +706,12 @@
          (target-attack-up (the-as target (-> obj process)) 'attack-or-shove 'burnup)))
       (((pat-event melt))
        ;; just send melt
-       (send-event (-> obj process) 'attack-invinc #f (static-attack-info ((mode 'melt)))))
+       ;; Jak Living Sky: not to Jak on the JET-Board while *melt-board-safe* (the Klaww rematch's magma floor:
+       ;; klawwarena-obs.gc)
+       (if (not (and *melt-board-safe*
+                     (type-type? (-> obj process type) target)
+                     (logtest? (-> (the target (-> obj process)) state-flags) (state-flags board))))
+         (send-event (-> obj process) 'attack-invinc #f (static-attack-info ((mode 'melt))))))
       (((pat-event endlessfall))
        ;; endless pit death plane.
        (send-event (-> obj process) 'attack-invinc #f (static-attack-info ((mode 'endlessfall)))))))

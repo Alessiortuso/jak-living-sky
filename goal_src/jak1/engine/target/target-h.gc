@@ -73,6 +73,7 @@
    target-duck-walk
    (target-eco-powerup object float)
    target-dark-transform
+   target-dark-blast
    target-edge-grab
    (target-edge-grab-jump float float)
    target-edge-grab-off

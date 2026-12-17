@@ -2532,7 +2532,7 @@
                   (else
                    (pickup-collectable! (-> self fact) (pickup-type eco-green) -1000.0 (the handle #f))
                    (go target-death (-> att mode)))))
-               (('drown-death 'sharkey 'lava 'fry 'slime 'dark-eco-pool 'melt 'instant-death 'crush 'death)
+               (('drown-death 'sharkey 'lava 'fry 'slime 'dark-eco-pool 'melt 'instant-death 'crush 'death 'board-heat) ;; Jak Living Sky: board-heat, the board overheated (klawwarena-obs.gc)
                 (pickup-collectable! (-> self fact) (pickup-type eco-green) -1000.0 (the handle #f))
                 (if (= (-> self game mode) 'play) (go target-death (-> att mode))))
                (('death) (pickup-collectable! (-> self fact) (pickup-type eco-green) -1000.0 (the handle #f)))

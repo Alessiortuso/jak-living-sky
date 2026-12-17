@@ -1,10 +1,13 @@
 #include "fr3_to_gltf.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstdlib>
 #include <map>
 #include <tuple>
 
 #include "common/custom_data/Tfrag3Data.h"
+#include "common/log/log.h"
 #include "common/math/Vector.h"
 #include "common/math/geometry.h"
 
@@ -1237,6 +1240,28 @@ level_tools::UncompressedJointAnim decompress_anim(const level_tools::ArtJointAn
   out.framerate = art_anim.speed > 0.f ? art_anim.speed * 60.f : 30.f;
   out.frames = total_frames;
   out.joints.resize(2 + num_joints);
+  {
+    // Jak Living Sky: its timing (artist frames), with the align channel below (JLS_ALIGN_LOG)
+    static const char* jls_anim = getenv("JLS_ALIGN_LOG");
+    if (jls_anim && out.name.find(jls_anim) != std::string::npos) {
+      lg::info("[align-anim] {} frames {} speed {:.4f} artist-base {:.4f} artist-step {:.4f} mat0-fixed {}",
+               out.name, total_frames, art_anim.speed, art_anim.artist_base, art_anim.artist_step,
+               (int)fixed.mat[0]);
+      // (the fixed align and prejoint matrices, when they're fixed: their scale (column lengths) and translation)
+      auto dd = (const u8*)fixed.data64.data();
+      for (int mi = 0; mi < 2; mi++) {
+        if (fixed.mat[mi]) {
+          float m[16];
+          memcpy(m, dd, 64);
+          dd += 64;
+          lg::info("[align-mat] {} mat{} scale {:.4f} {:.4f} {:.4f} trans {:.4f} {:.4f} {:.4f}", out.name, mi,
+                   sqrtf(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]), sqrtf(m[4] * m[4] + m[5] * m[5] + m[6] * m[6]),
+                   sqrtf(m[8] * m[8] + m[9] * m[9] + m[10] * m[10]), m[12] / 4096.f, m[13] / 4096.f,
+                   m[14] / 4096.f);
+        }
+      }
+    }
+  }
 
   auto d64 = (const u8*)fixed.data64.data();
   auto d32 = (const u8*)fixed.data32.data();
@@ -1291,8 +1316,26 @@ level_tools::UncompressedJointAnim decompress_anim(const level_tools::ArtJointAn
     const u8* data32 = (const u8*)frame.data32.data();
     const u8* data16 = (const u8*)frame.data16.data();
 
-    if (!fixed.mat[0])
+    if (!fixed.mat[0]) {
+      // Jak Living Sky: the align channel (the root's motion: a jump's height) to the log, for a move's
+      // port (JLS_ALIGN_LOG=<part of an animation's name>)
+      static const char* jls_align = getenv("JLS_ALIGN_LOG");
+      if (jls_align && out.name.find(jls_align) != std::string::npos) {
+        float m[16];
+        memcpy(m, data64, 64);
+        // (and its turn about y, degrees: from its z axis)
+        lg::info("[align] {} {} {:.4f} {:.4f} {:.4f} yaw {:.3f}", out.name, fi, m[12] / 4096.f, m[13] / 4096.f,
+                 m[14] / 4096.f, atan2f(m[8], m[10]) * 57.29578f);
+      }
       data64 += sizeof(math::Matrix4f);
+    }
+    if (!fixed.mat[1] && fi == 0 && getenv("JLS_ALIGN_LOG") && out.name.find(getenv("JLS_ALIGN_LOG")) != std::string::npos) {
+      float m[16];
+      memcpy(m, data64, 64);
+      lg::info("[align-mat] {} mat1 frame0 scale {:.4f} {:.4f} {:.4f}", out.name,
+               sqrtf(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]), sqrtf(m[4] * m[4] + m[5] * m[5] + m[6] * m[6]),
+               sqrtf(m[8] * m[8] + m[9] * m[9] + m[10] * m[10]));
+    }
     if (!fixed.mat[1])
       data64 += sizeof(math::Matrix4f);
 

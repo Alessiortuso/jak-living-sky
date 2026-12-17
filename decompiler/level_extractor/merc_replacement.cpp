@@ -366,8 +366,11 @@ void extract(const std::string& name,
   envmap_eff.has_envmap = false;
   out.new_model.name = name;
   // if we have a skeleton, use that joint count, otherwise use a high default value since the model
-  // we replace can have more
-  out.new_model.max_bones = joints != 3 ? joints : 100;
+  // we replace can have more.
+  // Jak Living Sky: with no skin (joints 1) its vertices are all on matrix 3 (main, the fake data above): the
+  // renderer must upload that many (max_bones + 1); at 1 matrix 3 was never uploaded, and such a model (Dark Jak's
+  // horns) was drawn by whatever matrix was left there, about the place and moving as the camera turned
+  out.new_model.max_bones = skin_idx ? (joints != 3 ? joints : 100) : 3;
   out.new_model.max_draws = 0;
 
   for (const auto& [mat_idx, d_] : draw_by_material) {

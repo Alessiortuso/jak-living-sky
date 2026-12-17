@@ -216,9 +216,10 @@
   (set! (-> this path-pos) 0.0)
   (set! (-> this last-spawn-time) 0)
   (set! (-> this spawn-interval) (seconds 2))
-  ;; Jak Living Sky: Misty's own enemies (the mod's frogs, rats, puppies and ice cubes aren't loaded here)
+  ;; Jak Living Sky: Misty's own enemies (the mod's puppies and ice cubes aren't loaded here), and the mod's swamp rats
+  ;; and frogs in its second wave, as there
   (set! (-> this enemy-types-1) '(babak babak))
-  (set! (-> this enemy-types-2) '(babak bonelurker))
+  (set! (-> this enemy-types-2) '(swamp-rat pds-kermit))
   (set! (-> this enemy-types-3) '(bonelurker babak))
   (set! (-> this current-gem) (the entity-actor (entity-by-name "pdsarena-pds-gem-01")))
   (set! (-> this charging-attack-window) (seconds 30))
@@ -317,3 +318,202 @@
   (go-virtual idle :proc this)
   (none))
 
+
+;; Jak Living Sky: the mod's frog (pds-kermit) for its second wave, as The Forgotten Lands has it (by Kuitar5, with
+;; permission)
+(deftype pds-kermit (kermit) ())
+
+;; yikes...
+(defbehavior pds-kermit-test-point-in-nav-mesh? pds-kermit ((pt vector))
+  (let ((arena (sphere<-vector+r! (new 'stack 'sphere) (-> *pds-master* root trans) (meters 40)))
+        (pos (sphere<-vector+r! (new 'stack 'sphere) pt 0.0)))
+    (and (spheres-overlap? arena pos) ; (nav-control-method-16 (-> self nav) pt)
+         (< (-> pt y) (+ (-> self collide-info trans y) (-> self enemy-info notice-top))))))
+
+;; kermit is missing two methods needed for the init...
+(defmethod initialize-collision ((this pds-kermit))
+  (let ((cshape (new 'process 'collide-shape-moving this (collide-list-enum usually-hit-by-player))))
+    (set! (-> cshape dynam) (copy *standard-dynamics* 'process))
+    (set! (-> cshape reaction) default-collision-reaction)
+    (set! (-> cshape no-reaction) (the (function collide-shape-moving collide-shape-intersect vector vector none) nothing))
+    (let ((cgroup (new 'process 'collide-shape-prim-group cshape (the uint 1) 0)))
+      (set! (-> cgroup prim-core collide-as) (collide-kind enemy))
+      (set! (-> cgroup collide-with) (collide-kind target))
+      (set! (-> cgroup prim-core action) (collide-action solid))
+      (set-vector! (-> cgroup local-sphere) 0.0 0.0 0.0 16384.0)
+      (set-root-prim! cshape cgroup)
+      (let ((sphere (new 'process 'collide-shape-prim-sphere cshape (the uint 3))))
+        (set! (-> sphere prim-core collide-as) (collide-kind enemy))
+        (set! (-> sphere collide-with) (collide-kind target))
+        (set! (-> sphere prim-core action) (collide-action solid))
+        (set! (-> sphere prim-core offense) (collide-offense touch))
+        (set! (-> sphere transform-index) 3)
+        (set-vector! (-> sphere local-sphere) 0.0 0.0 0.0 3072.0)
+        (append-prim cgroup sphere)))
+    (set! (-> cshape nav-radius) (* 0.75 (-> cshape root-prim local-sphere w)))
+    (backup-collide-with-as cshape)
+    (set! (-> this collide-info) cshape))
+  (none))
+
+(defmethod nav-enemy-method-48 ((this pds-kermit))
+  (initialize-skeleton this *kermit-sg* '())
+  (set! (-> this draw origin-joint-index) (the uint 3))
+  (false! (-> this airborne))
+  (init-defaults! this *kermit-nav-enemy-info*)
+  (set-vector! (-> this neck twist-max) 3640.889 3640.889 0.0 1.0)
+  (set! (-> this neck up) (the uint 1))
+  (set! (-> this neck nose) (the uint 2))
+  (set! (-> this neck ear) (the uint 0))
+  (set! (-> this neck max-dist) 102400.0)
+  (set! (-> this neck ignore-angle) 16384.0)
+  (set! (-> this miss-count) 0)
+  (set! (-> this tongue-control) (new 'process 'joint-mod-tracker this 24 kermit-get-tongue-target-callback 1 2))
+  (set! (-> this tongue-control inv-forward-scale-factor) (1/ 49152.0))
+  (set! (-> this tongue-control forward-scale-control) 0.0)
+  (set! (-> this tongue-control forward-scale-max) 2.0)
+  (false! (-> this tongue-control enable))
+  (true! (-> this charged-up))
+  (set! (-> this part) (create-launch-control (-> *part-group-id-table* 299) this))
+  (set! (-> this charging-part) (create-launch-control (-> *part-group-id-table* 298) this))
+  (set! (-> this sound-id) (new-sound-id))
+  (none))
+
+(define-extern pds-kermit-patrol (state pds-kermit))
+
+(defstate pds-kermit-idle (pds-kermit)
+  :event nav-enemy-default-event-handler
+  :enter
+    (-> kermit-idle
+        enter)
+  :trans
+    (behavior ()
+      (if (and *target*
+               (>= (-> self enemy-info idle-distance)
+                   (vector-vector-distance (-> self collide-info trans) (-> *target* control trans))))
+        (go pds-kermit-patrol)))
+  :code
+    (-> kermit-idle
+        code)
+  :post ja-post)
+
+(defstate pds-kermit-chase (pds-kermit)
+  :event nav-enemy-default-event-handler
+  :enter
+    (-> kermit-chase
+        enter)
+  :trans
+    (behavior ()
+      (kermit-set-nav-mesh-target (-> self collide-info trans))
+      (kermit-set-rotate-dir-to-player)
+      (if (pds-kermit-test-point-in-nav-mesh? (target-pos 0)) (set-state-time))
+      (kermit-tongue-pos self)
+      (vector-copy! (-> self tongue-control target-pos) (kermit-player-target-pos))
+      (when (not (-> self airborne))
+        (if (or (not *target*)
+                (< (-> self enemy-info idle-distance) (vector-vector-distance (-> self collide-info trans) (-> *target* control trans))))
+          (go pds-kermit-patrol))
+        (let ((gp-1 (kermit-check-to-hit-player? 3640.889))
+              (clear? (kermit-check-tongue-is-clear?)))
+          (when gp-1
+            (if clear? (go kermit-attack) (go kermit-chase-new-position))))
+        (if (time-passed? (seconds 3)) (go kermit-give-up))))
+  :code
+    (-> kermit-chase
+        code)
+  :post kermit-post)
+
+(defstate pds-kermit-notice (pds-kermit)
+  :event nav-enemy-default-event-handler
+  :enter
+    (-> kermit-notice
+        enter)
+  :trans
+    (-> kermit-notice
+        trans)
+  :code
+    (behavior ()
+      (ja-channel-push! 1 (seconds 0.1))
+      (set-mode! (-> self neck) (joint-mod-handler-mode look-at))
+      (kermit-hop 0.0)
+      (go pds-kermit-chase))
+  :post kermit-post)
+
+(defstate pds-kermit-give-up (pds-kermit)
+  :event nav-enemy-default-event-handler
+  :enter
+    (-> kermit-give-up
+        enter)
+  :code
+    (behavior ()
+      (go pds-kermit-patrol))
+  :post kermit-simple-post)
+
+(defstate pds-kermit-patrol (pds-kermit)
+  :event nav-enemy-default-event-handler
+  :enter
+    (-> kermit-patrol
+        enter)
+  :trans
+    (behavior ()
+      (if (and (or (not *target*)
+                   (< (-> self enemy-info idle-distance) (vector-vector-distance (-> self collide-info trans) (-> *target* control trans))))
+               (time-elapsed? (-> self state-time) (seconds 1)))
+        (go pds-kermit-idle))
+      (kermit-set-rotate-dir-to-nav-target)
+      (if (and (not (-> self airborne)) (pds-kermit-test-point-in-nav-mesh? (target-pos 0))) (go pds-kermit-notice))
+      (if (logtest? (nav-control-flags navcf19) (-> self nav flags)) (kermit-get-new-patrol-point)))
+  :code
+    (-> kermit-patrol
+        code)
+  :post kermit-post)
+
+(defstate pds-kermit-chase-new-position (pds-kermit)
+  :event nav-enemy-default-event-handler
+  :enter
+    (behavior ()
+      (set-state-time)
+      (set! (-> self miss-count) 0)
+      (let* ((dir (kermit-get-head-dir-xz self (new-stack-vector0)))
+             (turn-dir (vector-rotate-around-y! (new-stack-vector0) dir (degrees 90)))
+             (targ (new-stack-vector0))
+             (in-mesh? #f))
+        (let ((i 0))
+          (while (and (not in-mesh?) (< i 4))
+            (vector+*! targ (-> self collide-info trans) turn-dir (rand-vu-float-range (meters -10) (meters 10)))
+            (kermit-set-nav-mesh-target targ)
+            (set! in-mesh? (pds-kermit-test-point-in-nav-mesh? (-> self nav target-pos)))
+            (1+! i)))
+        (if (not in-mesh?) (kermit-set-nav-mesh-target (-> self collide-info trans))))
+      (nav-control-method-11 (-> self nav) (-> self nav target-pos)))
+  :trans
+    (behavior ()
+      (when (not (-> self airborne))
+        (if (or (time-passed? (seconds 3))
+                (and (logtest? (nav-control-flags navcf19) (-> self nav flags)) (time-passed? (seconds 0.5))))
+          (go pds-kermit-chase))))
+  :code
+    (-> kermit-chase-new-position
+        code)
+  :post kermit-post)
+
+(defstate pds-kermit-retract-tongue (pds-kermit)
+  :event nav-enemy-default-event-handler
+  :enter
+    (-> kermit-retract-tongue
+        enter)
+  :exit
+    (-> kermit-retract-tongue
+        exit)
+  :trans
+    (behavior ()
+      (kermit-set-nav-mesh-target (-> self collide-info trans))
+      (kermit-set-rotate-dir-to-player)
+      (when (not (-> self airborne))
+        (when (time-elapsed? (-> self state-time) (seconds 2.5))
+          (kill-and-free-particles (-> self charging-part))
+          (true! (-> self charged-up))
+          (go pds-kermit-chase))))
+  :code
+    (-> kermit-retract-tongue
+        code)
+  :post kermit-post)

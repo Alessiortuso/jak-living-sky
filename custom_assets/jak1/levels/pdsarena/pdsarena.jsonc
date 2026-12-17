@@ -9,7 +9,10 @@
   "automatic_wall_angle": 45.0,
   "double_sided_collide": false,
   "base_id": 95000,
-  "art_groups": [],
+  "art_groups": [
+    "swamp-rat-ag",
+    "kermit-ag"
+  ],
   "custom_models": [
     "pds-sentinel",
     "pds-gem-green",

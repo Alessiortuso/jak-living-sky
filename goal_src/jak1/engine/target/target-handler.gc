@@ -261,6 +261,8 @@
          (logior! (-> self state-flags) (state-flags dying)))
        (go arg4 arg0 (-> self attack-info-rec))))))
 
+(define-extern dark-zap-add (function process none))
+
 (defbehavior target-send-attack target ((arg0 process) (arg1 uint) (arg2 touching-shapes-entry) (arg3 int) (arg4 int))
   (let ((v1-0 (new 'stack-no-clear 'event-message-block)))
     (set! (-> v1-0 from) self)
@@ -272,6 +274,8 @@
     (set! (-> v1-0 param 3) (the-as uint arg4))
     (let ((gp-0 (send-event-function arg0 v1-0)))
       (when (and gp-0 (!= gp-0 'push))
+        ;; Jak Living Sky: Dark Jak's hit, Jak 2's lightning to it (collectables.gc)
+        (if *dark-jak* (dark-zap-add arg0))
         (let ((v1-5 (-> self control danger-mode)))
           (cond
             ((or (= v1-5 'spin) (= v1-5 'spin-air))
@@ -429,6 +433,8 @@
     (('launch) (mem-copy! (&-> self control unknown-pointer00) (the-as pointer arg3) 72) #t)
     ;; Jak Living Sky: turning into Dark Jak (target2.gc)
     (('dark-transform) (go target-dark-transform))
+    ;; Jak Living Sky: Dark Jak's Dark Blast (collectables.gc)
+    (('dark-blast) (go target-dark-blast))
     (('powerup)
      (if (or (= (-> self next-state name) 'target-stance)
              (= (-> self next-state name) 'target-walk)

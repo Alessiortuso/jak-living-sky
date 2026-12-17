@@ -714,6 +714,8 @@
 (define *enhanced-nap-ag* (the-as art-group #f))
 ;; Jak Living Sky: Dark Jak's transformation (darkjak-turn-ag, the same way: target2.gc)
 (define *darkjak-turn-ag* (the-as art-group #f))
+;; Jak Living Sky: Jak 2's Dark Jak animations (darkjak2-ag, the same way)
+(define *darkjak2-ag* (the-as art-group #f))
 
 (defmethod relocate ((this art-group) (heap kheap) (name (pointer uint8)))
   "Handle a loaded art-group."
@@ -735,6 +737,7 @@
                    (link-art! this)))
                (if (string= (-> this name) "jak-nap") (set! *enhanced-nap-ag* this))
                (if (string= (-> this name) "darkjak-turn") (set! *darkjak-turn-ag* this))
+               (if (string= (-> this name) "darkjak2") (set! *darkjak2-ag* this))
                (if s5-1 (set-loaded-art (-> s5-1 art-group) this))) ;; part of level load, add to level's ag, but don't log in yet.
              this))))
   (none))

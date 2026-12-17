@@ -134,8 +134,8 @@
   (case death-event
     (('dying)
      ;; Code here runs immediately every time jak dies, before any death animation or death cutscene
-     (let ((lev (level-get *level* 'pdsarena)))
-       (if (and lev (!= (-> lev status) 'inactive)) (set! *arena-lost* #t)))
+     ;; (the sentinel's fight or Klaww's: their levels beside Misty)
+     (if (pds-fight-loaded?) (set! *arena-lost* #t))
      ;; (the first fight, in Misty's arena itself: lost; its cannon quiet; over when he's born again, runs-on-jak-spawn)
      (when *crossfire-on*
        (set! *crossfire-cannon* #f)

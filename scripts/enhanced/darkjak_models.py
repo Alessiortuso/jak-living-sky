@@ -3,6 +3,8 @@ import json, struct, io, math, sys
 import numpy as np
 from PIL import Image
 ORIG=sys.argv[1]; OUT=sys.argv[2]
+# Jak 2's own (jakb-lod0.glb, ripped from its GAME.CGO) and its horn texture (jakbsmall-horn.png): its horns are taken from it
+JAK2=sys.argv[3]; JAK2_HORN_PNG=sys.argv[4]
 CT={5120:'b',5121:'B',5122:'h',5123:'H',5125:'I',5126:'f'}; NC={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}
 b=open(ORIG,'rb').read(); l=struct.unpack('<I',b[12:16])[0]; j=json.loads(b[20:20+l]); off=20+l; bl=struct.unpack('<I',b[off:off+4])[0]; bin_=b[off+8:off+8+bl]
 def acc(i):
@@ -41,7 +43,7 @@ def to_joint(V,Nm,joint):
     M=IB[joint]; Vh=np.c_[V,np.ones(len(V))]@M.T; Nr=Nm@M[:3,:3].T; Nr/=np.linalg.norm(Nr,axis=1)[:,None]
     return Vh[:,:3].astype(np.float32),Nr.astype(np.float32)
 
-def write_glb(path, parts, tex_png, tex_rgb):
+def write_glb(path, parts, tex_png, tex_rgb, vcol=None, tex_in_game=False):
     # parts: list of (V,N,UV,I)
     V=np.concatenate([p[0] for p in parts]); Nm=np.concatenate([p[1] for p in parts]); UV=np.concatenate([p[2] for p in parts])
     I=[]; o=0
@@ -51,6 +53,10 @@ def write_glb(path, parts, tex_png, tex_rgb):
     h_,w_=tex_rgb.shape[:2]
     C=np.ones((len(V),4),np.float32)
     C[:,:3]=tex_rgb[np.clip((UV[:,1]*(h_-1)).astype(int),0,h_-1),np.clip((UV[:,0]*(w_-1)).astype(int),0,w_-1)]/255.0*0.5  # (merc doubles them)
+    if vcol is not None: C[:,:3]*=2.0*vcol  # (the model's own vertex colours too, as merc takes them: doubled)
+    # (with its texture drawn in the game, as Jak 2 draws it: its colours its own vertices' alone, the texture not
+    # baked in them too, twice over and nearly black)
+    if tex_in_game: C[:,:3]=vcol
     blobs=[V.tobytes(),Nm.tobytes(),UV.tobytes(),I.tobytes(),tex_png,C.tobytes()]
     views=[];data=b''
     for k,bl_ in enumerate(blobs):
@@ -80,17 +86,6 @@ def write_glb(path, parts, tex_png, tex_rgb):
 def png(img):
     bio=io.BytesIO(); img.save(bio,'PNG'); return bio.getvalue()
 
-# --- horns texture: along v (0 base .. 1 tip): dark slate with lighter ridged rings, tip bone-grey
-W,H=32,128
-t=np.zeros((H,W,3))
-for y in range(H):
-    v=y/(H-1); ring=0.5+0.5*math.cos(v*2*math.pi*9)
-    base=np.array([38,38,48])*(1-v)+np.array([120,118,126])*v
-    c=base*(0.75+0.35*ring)
-    t[y,:]=c
-noise=np.random.default_rng(1).random((H,W,1))*14
-horn_rgb=np.clip(t+noise,0,255).astype(np.uint8)
-horn_png=png(Image.fromarray(horn_rgb))
 # --- claw texture: black, a glossy streak
 t=np.zeros((64,32,3))
 for y in range(64):
@@ -100,20 +95,27 @@ for y in range(64):
 claw_rgb=np.clip(t,0,255).astype(np.uint8)
 claw_png=png(Image.fromarray(claw_rgb))
 
-# horns: on top of the head, up and curving back, a little outward (model space, then into neckB's space)
-parts=[]
-for sx in (1,-1):
-    # (from the forehead, over the goggles, up and sweeping back over the hair: in front of it, not in it)
-    p0=np.array([0.10*sx,2.78,0.22]); p1=np.array([0.14*sx,3.06,0.34]); p2=np.array([0.21*sx,3.36,0.22]); p3=np.array([0.27*sx,3.50,-0.04])
-    path=bez(p0,p1,p2,p3,22)
-    k=np.linspace(0,1,22)
-    radii=0.068*(1-k)**0.8+0.004
-    V,Nm,UV,I=tube(path,radii)
-    V,Nm=to_joint(V,Nm,'neckB')
-    if sx<0:  # (winding kept: the tube's own)
-        pass
-    parts.append((V,Nm,UV,I))
-write_glb(OUT+'/darkjak-horns.glb',parts,horn_png,horn_rgb)
+# horns: Jak 2's own (its jakb's "horns" joint's, grown when he's dark), from its model's bind pose: its skeleton's
+# neckB is Jak 1's (the same place, the same bind), so they're put in neckB's space as they are
+b2=open(JAK2,'rb').read(); l2=struct.unpack('<I',b2[12:16])[0]; j2=json.loads(b2[20:20+l2]); o2=20+l2; bl2=struct.unpack('<I',b2[o2:o2+4])[0]; bin2=b2[o2+8:o2+8+bl2]
+def acc2(i):
+    a=j2['accessors'][i]; bv=j2['bufferViews'][a['bufferView']]; n=NC[a['type']]; dt=np.dtype(CT[a['componentType']])
+    r=np.frombuffer(bin2,dtype=dt,count=a['count']*n,offset=bv.get('byteOffset',0)+a.get('byteOffset',0)).reshape(a['count'],n)
+    if a.get('normalized'): r=r/float(np.iinfo(dt).max)
+    return r
+hp=[p for p in j2['meshes'][0]['primitives'] if j2['materials'][p['material']]['name']=='jakbsmall-horn'][0]
+hi=acc2(hp['indices']).ravel(); used,inv=np.unique(hi,return_inverse=True)
+hV=acc2(hp['attributes']['POSITION'])[used].astype(np.float64); hN=acc2(hp['attributes']['NORMAL'])[used].astype(np.float64)
+hUV=acc2(hp['attributes']['TEXCOORD_0'])[used].astype(np.float32); hC=acc2(hp['attributes']['COLOR_0'])[used][:,:3].astype(np.float32)
+# (at Jak 2's own size; Jak 1's hair is taller than Jak 2's: up 0.21 and back 0.03 (the rip's units, 0.714 of them a
+# meter) their roots are in it, over his goggles, and they come out of it as in Jak 2)
+hV=hV+np.array([0.0,0.21,-0.03])
+# (in neckB's own space, by its bind matrix, as Jak's skin is: the game draws them by neckB's whole matrix, its turn
+# and its scale, as it draws his head)
+hV,hN=to_joint(hV,hN,'neckB')
+horn_img=Image.open(JAK2_HORN_PNG).convert('RGB')
+horn_rgb=np.array(horn_img); horn_png=png(horn_img)
+write_glb(OUT+'/darkjak-horns.glb',[(hV,hN,hUV,inv.astype(np.uint32))],horn_png,horn_rgb,vcol=hC,tex_in_game=True)
 # a claw along +z (its own space), curving down (-y), 0.11 long
 path=np.array([[0,-0.012*(k**2),0.11*k] for k in np.linspace(0,1,14)])
 k=np.linspace(0,1,14); radii=0.019*(1-k)**0.9+0.0015

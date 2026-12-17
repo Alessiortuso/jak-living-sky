@@ -151,8 +151,10 @@
 ;; the fight's enemies (Misty's babak and bonelurker) standing on its floor: their nav info's ground probe on the
 ;; traps too while the fight's on (on: an enemy's born; off: the master's gone, the level unloading)
 (define-extern *bonelurker-nav-enemy-info* nav-enemy-info)
+(define-extern *swamp-rat-nav-enemy-info* nav-enemy-info)
+(define-extern *kermit-nav-enemy-info* nav-enemy-info)
 (defun pds-arena-ground ((on symbol))
-  (dolist (sym '(*babak-nav-enemy-info* *bonelurker-nav-enemy-info*))
+  (dolist (sym '(*babak-nav-enemy-info* *swamp-rat-nav-enemy-info* *kermit-nav-enemy-info* *bonelurker-nav-enemy-info*))
     (let ((info (the-as nav-enemy-info (-> (the-as symbol (car sym)) value))))
       (when (and info (nonzero? info))
         (if on

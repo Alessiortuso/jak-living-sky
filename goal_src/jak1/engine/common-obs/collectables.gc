@@ -1589,7 +1589,9 @@
                (if (-> *hud-parts* power) (send-event (ppointer->process (-> *hud-parts* power)) 'show)))
               (else
                (+! *soul-eco* (-> self value))
-               (sound-play "get-green-eco")
+               ;; (one sound for an enemy's white eco: only its first orb's, the one with no delay; the others,
+               ;; up to 6 with x2/x3, silent)
+               (if (> (-> self delay) -0.05) (sound-play "get-green-eco"))
                ;; the first time: Daxter on it (and on who'd buy it)
                (if (zero? *daxter-white-seen*) (daxter-white-eco-line))))
             (deactivate self))
@@ -1621,7 +1623,7 @@
   (none))
 
 ;; The white eco's shop, what's on sale. To add an item: raise the count and add a line to each of these.
-(defconstant SOUL-SHOP-ITEMS 10)
+(defconstant SOUL-SHOP-ITEMS 11)
 
 ;; the JET-Board (the last item) is on sale once the warrior has put back Rock Village's pontoons (paid: his
 ;; task, which brings them up)
@@ -1631,12 +1633,14 @@
   (arena-won? 2))
 
 ;; Jak Living Sky: the arena's prizes are on sale once their fight's won: the JET-Board (7, the third fight's), the
-;; slow health back (8, the first's), white eco x3 (9, the second's; once x2's bought). An item on sale now?
+;; slow health back (8, the first's), white eco x3 (9, the second's; once x2's bought), the Dark Blast (10, the
+;; fourth's, Klaww's). An item on sale now?
 (defun soul-item-on-sale? ((i int))
   (case i
     ((7) (soul-board-on-sale?))
     ((8) (arena-won? 0))
     ((9) (and (arena-won? 1) (>= *soul-double* 1.0)))
+    ((10) (arena-won? 3))
     (else #t)))
 
 ;; the shop's order (j: 0 to SOUL-SHOP-ITEMS - 1): the arena's prizes at its end, in their fights' order
@@ -1651,7 +1655,7 @@
 (defun soul-shop-items ()
   (let ((n 0))
     (dotimes (j SOUL-SHOP-ITEMS)
-      (if (soul-item-on-sale? (soul-shop-order j)) (+! n 1)))
+      (+! n 1))
     n))
 
 ;; the item in a row of the shop's list (row: among those on sale now)
@@ -1660,10 +1664,19 @@
         (found 0))
     (dotimes (j SOUL-SHOP-ITEMS)
       (let ((i (soul-shop-order j)))
-        (when (soul-item-on-sale? i)
-          (if (= n row) (set! found i))
-          (+! n 1))))
+        ;; (all of them, those not on sale yet too: shown grey, "BLOCCATO", how to have them under the list)
+        (if (= n row) (set! found i))
+        (+! n 1)))
     found))
+
+;; how an item not on sale yet is put on sale (under the list, for the one chosen)
+(defun soul-item-locked-how ((i int))
+  (case i
+    ((7) "SBLOCCA: VINCI ASSALTO DAL CIELO NELL\c12ARENA")
+    ((8) "SBLOCCA: VINCI FUOCO INCROCIATO NELL\c12ARENA")
+    ((9) (if (arena-won? 1) "SBLOCCA: COMPRA PRIMA ECO BIANCO X2" "SBLOCCA: VINCI CAMPIONE OSSOBELLO NELL\c12ARENA"))
+    ((10) "SBLOCCA: BATTI KLAWW NELL\c12ARENA")
+    (else "")))
 
 ;; its name, in capitals (small letters are other characters in the game's font)
 (defun soul-item-name ((i int))
@@ -1678,6 +1691,23 @@
     ((7) "JET-BOARD")
     ((8) "RECUPERO VITA LENTO")
     ((9) "ECO BIANCO X3 DAI NEMICI")
+    ((10) "DARK BLAST")
+    (else "")))
+
+;; what it does, and how it's used (under the list, for the one chosen)
+(defun soul-item-desc ((i int))
+  (case i
+    ((0) "UN PUNTO VITA IN PIU~Y~-24H~-3V\c11~Z PER SEMPRE: REGGI UN COLPO IN PIU~Y~-24H~-3V\c11~Z PRIMA DI MORIRE.")
+    ((1) "I NEMICI SCONFITTI LASCIANO IL DOPPIO DELL\c12ECO BIANCO.")
+    ((2) "L\c12ECO BLU DURA DI PIU~Y~-24H~-3V\c11~Z PRIMA DI ESAURIRSI. OGNI ACQUISTO LO ALLUNGA ANCORA.")
+    ((3) "L\c12ECO GIALLO DURA DI PIU~Y~-24H~-3V\c11~Z PRIMA DI ESAURIRSI. OGNI ACQUISTO LO ALLUNGA ANCORA.")
+    ((4) "L\c12ECO ROSSO DURA DI PIU~Y~-24H~-3V\c11~Z PRIMA DI ESAURIRSI. OGNI ACQUISTO LO ALLUNGA ANCORA.")
+    ((5) "DARK JAK DURA 15 SECONDI, POI 20. CON L\c12ANELLO OSCURO PIENO, PREMI L1 + R1 PER TRASFORMARTI.")
+    ((6) "I NEMICI CORROTTI LASCIANO IL DOPPIO DELL\c12ECO OSCURO: L\c12ANELLO SI RIEMPIE PRIMA.")
+    ((7) "UNA TAVOLA VOLANTE. PREMI R3 PER SALIRCI E PER SCENDERE. CON X SALTI.")
+    ((8) "LA VITA SI RICARICA DA SOLA: UN PUNTO OGNI 30 SECONDI, QUANDO NON E~Y~-22H~-5V\c11~Z PIENA.")
+    ((9) "I NEMICI SCONFITTI LASCIANO IL TRIPLO DELL\c12ECO BIANCO.")
+    ((10) "DA DARK JAK, PREMI DI NUOVO L1 + R1: UN\c12ESPLOSIONE OSCURA TRAVOLGE I NEMICI.")
     (else "")))
 
 ;; how much of it Jak has
@@ -1693,6 +1723,7 @@
     ((7) (the int *soul-board*))
     ((8) (if (arena-bought? 0) 1 0))
     ((9) (if (arena-bought? 1) 1 0))
+    ((10) (if (arena-bought? 3) 1 0))
     (else 0)))
 
 ;; the most he can have
@@ -1703,7 +1734,7 @@
     ((2 3 4) 3)
     ((5) 2)
     ((6) 1)
-    ((7 8 9) 1)
+    ((7 8 9 10) 1)
     (else 0)))
 
 ;; what the next one costs
@@ -1725,6 +1756,7 @@
     ((7) 700)
     ((8) 600)
     ((9) 1500)
+    ((10) 1200)
     (else 0)))
 
 ;; giving it to him
@@ -1741,7 +1773,8 @@
     ((6) (set! *soul-dark-double* 1.0))
     ((7) (set! *soul-board* 1.0))
     ((8) (arena-buy! 0))
-    ((9) (arena-buy! 1)))
+    ((9) (arena-buy! 1))
+    ((10) (arena-buy! 3)))
   (none))
 
 ;; resting at a warp gate: Jak's health full, and every enemy killed back where it was (what reset-actors does
@@ -1771,6 +1804,8 @@
 ;; buying one (not enough eco, or at the most: a sound of its own)
 (defun soul-shop-buy ((i int))
   (cond
+    ;; (not on sale yet: nothing, the refusal's sound)
+    ((not (soul-item-on-sale? i)) (sound-play "cursor-options" :pitch -2.0))
     ((and (< (soul-item-have i) (soul-item-most i)) (>= *soul-eco* (the float (soul-item-cost i))))
      (set! *soul-eco* (- *soul-eco* (the float (soul-item-cost i))))
      (soul-item-give i)
@@ -1786,7 +1821,7 @@
   (none))
 
 ;; Jak Living Sky: rows shown at once (the list scrolls: a bar at the panel's right says where in it)
-(defconstant SOUL-SHOP-ROWS 6)
+(defconstant SOUL-SHOP-ROWS 5)
 
 ;; the shop's panel (screen units: 512 across, 224 down, the font's too): its place and its rows
 (defconstant SHOP-X 64)
@@ -1795,6 +1830,8 @@
 (defconstant SHOP-PAD 14)
 (defconstant SHOP-LIST-Y 64)
 (defconstant SHOP-ROW-H 17)
+;; (the shop: under its list, the chosen one's explanation, these rows high)
+(defconstant SHOP-DESC-ROWS 2)
 
 ;; a box, see-through by a (#x80 solid), into the bucket the game's text is drawn in, so under it when made first
 (defun soul-shop-box ((x int) (y int) (w int) (h int) (r int) (g int) (b int) (a int))
@@ -1809,6 +1846,16 @@
     (set-width! font 300)
     (set-height! font 40)
     (set! (-> font flags) (if right (font-flags shadow kerning right large) (font-flags shadow kerning large)))
+    (print-game-text str font #f 128 22))
+  (none))
+
+;; text across the panel, wrapping onto more lines (the shop's explanation)
+(defun ui-panel-text-wrap ((str string) (y float) (scale float) (color font-color))
+  (let ((font (new 'stack 'font-context *font-default-matrix* (+ SHOP-X SHOP-PAD 4) (the int y) 0.0 color (font-flags shadow kerning))))
+    (set-scale! font scale)
+    (set-width! font (- SHOP-W (* 2 SHOP-PAD) 8))
+    (set-height! font (* SHOP-DESC-ROWS SHOP-ROW-H))
+    (set! (-> font flags) (font-flags shadow kerning large))
     (print-game-text str font #f 128 22))
   (none))
 
@@ -1905,7 +1952,9 @@
          ;; the rows shown: the cursor stays among them
          (first (max 0 (min (- *soul-shop-cursor* 2) (- n SOUL-SHOP-ROWS))))
          (rows (min n SOUL-SHOP-ROWS)))
-    (ui-panel-begin rows)
+    ;; (the panel the explanation's rows taller: a line over it)
+    (ui-panel-begin (+ rows SHOP-DESC-ROWS))
+    (soul-shop-box (+ SHOP-X SHOP-PAD) (+ (ui-panel-foot-y rows) -3) (- SHOP-W (* 2 SHOP-PAD)) 1 255 190 70 #x38)
     (let ((sel (- *soul-shop-cursor* first)))
       (if (and (>= sel 0) (< sel rows)) (ui-panel-chosen sel)))
     (if (> n rows) (ui-panel-scroll first rows n))
@@ -1918,14 +1967,22 @@
              (i (soul-shop-item (+ first row)))
              (full (>= (soul-item-have i) (soul-item-most i))))
         (cond
+          ((not (soul-item-on-sale? i))
+           (ui-panel-row row (soul-item-name i) (if chosen (font-color menu-selected) (font-color menu-invalid))
+                         "BLOCCATO" (font-color red) 0.55))
           (full (ui-panel-row row (soul-item-name i) (if chosen (font-color progress-yellow) (font-color progress-blue))
                               "AL MASSIMO" (font-color progress-blue) 0.55))
           (else
            (format (clear *temp-string*) "~D" (soul-item-cost i))
            (ui-panel-row row (soul-item-name i) (if chosen (font-color progress-yellow) (font-color default))
                          *temp-string* (if chosen (font-color progress-yellow) (font-color default)) 0.6)))))
+    ;; the chosen one's explanation
+    (let ((i (soul-shop-item *soul-shop-cursor*)))
+      (if (soul-item-on-sale? i)
+        (ui-panel-text-wrap (soul-item-desc i) (the float (ui-panel-foot-y rows)) 0.55 (font-color default))
+        (ui-panel-text-wrap (soul-item-locked-how i) (the float (ui-panel-foot-y rows)) 0.55 (font-color progress-yellow))))
     ;; its foot: the buttons
-    (ui-panel-foot rows "~Y~22L<~Z~Y~25L@~Z~Y~1L>~Z~Y~23L[~Z~+26H COMPRA" "" "~Y~22L<~Z~Y~26L;~Z~Y~1L>~Z~Y~23L[~Z~+26H ESCI"))
+    (ui-panel-foot (+ rows SHOP-DESC-ROWS) "~Y~22L<~Z~Y~25L@~Z~Y~1L>~Z~Y~23L[~Z~+26H COMPRA" "" "~Y~22L<~Z~Y~26L;~Z~Y~1L>~Z~Y~23L[~Z~+26H ESCI"))
   (none))
 
 ;; Jak Living Sky: the game being played, not its title or intro (the Naughty Dog logo plays in the title level,
@@ -2025,8 +2082,20 @@
   (let ((nodes (-> *target* node-list)))
     (cond
       ((< (-> this ja) 0)
-       ;; the horns: on his head's joint, as it turns
-       (let ((m (-> nodes data (-> this jb) bone transform)))
+       ;; the horns: on his head's joint (neckB) as his skin is, by its whole matrix: its place, its turn (its rows
+       ;; made of length 1) and its scale (their lengths: Jak's 1.4, and his head's own in Jak 2's moves); the model is
+       ;; in the joint's own space, as his skin is by its bind pose
+       (let ((m (new 'stack-no-clear 'matrix)))
+         (matrix-copy! m (-> nodes data (-> this jb) bone transform))
+         (set-vector! (-> this root scale)
+                      (vector-length (-> m vector 0)) (vector-length (-> m vector 1)) (vector-length (-> m vector 2)) 1.0)
+         (vector-normalize! (-> m vector 0) 1.0)
+         (vector-normalize! (-> m vector 1) 1.0)
+         (vector-normalize! (-> m vector 2) 1.0)
+         (set! (-> m vector 0 w) 0.0)
+         (set! (-> m vector 1 w) 0.0)
+         (set! (-> m vector 2 w) 0.0)
+         (set-vector! (-> m vector 3) 0.0 0.0 0.0 1.0)
          (vector<-cspace! (-> this root trans) (-> nodes data (-> this jb)))
          (matrix->quaternion (-> this root quat) m)))
       (else
@@ -2069,6 +2138,10 @@
   (set! (-> self ja) ja)
   (set! (-> self jb) jb)
   (initialize-skeleton self (if (< ja 0) *darkjak-horns-sg* *darkjak-claw-sg*) '())
+  ;; (its one animation, build-actor's still pose, set: with none on its channel its joints went uncomputed, the
+  ;; horns drawn by whatever matrices were left there, about him and shifting as the camera turned)
+  (ja-channel-set! 1)
+  (ja :group! (-> self draw art-group data 2) :num! min)
   (darkjak-part-place self)
   (go darkjak-part-idle)
   (none))
@@ -2224,6 +2297,203 @@
                         f0-3))))))
   (none))
 
+;; Jak Living Sky: the Dark Blast (Klaww's prize, bought in the shop), as Jak 2's (goal_src/jak2/engine/target/
+;; target-darkjak.gc, target-darkjak-bomb0): Dark Jak, L1 and R1 again, leaps up, the music and the world's sound
+;; hushed, and slams down (target2.gc, target-dark-blast): a blast of dark eco out to 30 m, every enemy in it
+;; struck, thrown back and stunned, his body flashing white then purple; one hit, and the world all but stops, then
+;; comes back (Jak 2's clock: -8 at once, +4 a second); then he's himself again
+;; (its parts: Jak 2's 174 175 177 176 (target-part.gc), on Jak 1's textures)
+(defpart 4197
+  :init-specs
+  ((:texture (bigpuff effects))
+   (:num 3.0)
+   (:scale-x (meters 1))
+   (:rot-z (degrees 0) (degrees 360))
+   (:scale-y :copy scale-x)
+   (:r 128.0)
+   (:g 0.0)
+   (:b 128.0 128.0)
+   (:a 32.0)
+   (:scalevel-x (meters 0.53333336) (meters 0.53333336))
+   (:rotvel-z (degrees -0.1) (degrees 0.2))
+   (:scalevel-y :copy scalevel-x)
+   (:fade-a -0.45714286)
+   (:timer (seconds 0.135))
+   (:flags (bit2 bit3))))
+
+(defpart 4198
+  :init-specs
+  ((:texture (hotdot effects))
+   (:num 1.0)
+   (:scale-x (meters 1))
+   (:rot-z (degrees 0) (degrees 360))
+   (:scale-y :copy scale-x)
+   (:r 128.0)
+   (:g 0.0)
+   (:b 128.0 128.0)
+   (:a 48.0)
+   (:scalevel-x (meters 0.34285715))
+   (:scalevel-y :copy scalevel-x)
+   (:fade-b -0.9142857)
+   (:timer (seconds 1.335))
+   (:flags (bit2 bit3))
+   (:next-time (seconds 0.117))
+   (:next-launcher 4199)))
+
+(defpart 4199
+  :init-specs
+  ((:scale-x (meters 4.5))
+   (:scale-y :copy scale-x)
+   (:scalevel-x (meters -0.05625))
+   (:scalevel-y :copy scalevel-x)
+   (:fade-a -0.3)))
+
+;; (its white flash)
+(defpart 4196
+  :init-specs
+  ((:texture (hotdot effects))
+   (:num 1.0)
+   (:scale-x (meters 16))
+   (:rot-z (degrees 0) (degrees 360))
+   (:scale-y :copy scale-x)
+   (:r 255.0)
+   (:g 255.0)
+   (:b 255.0)
+   (:a 128.0)
+   (:scalevel-x (meters 1.6))
+   (:scalevel-y :copy scalevel-x)
+   (:timer (seconds 0.035))
+   (:flags (bit2 bit3))))
+
+;; TEMPORARY (to try the Dark Blast before it's won and bought): it works without. #f before a release
+(define *dark-blast-test* #f)
+;; TEMPORARY (for the tests: Dark Jak whenever, the ring full or not). #f before a release
+(define *dark-jak-test* #f)
+
+;; (its slow motion: Jak 2's clock (darkjak-info update-clock!), on the world's time (*enhanced-nap-speed*,
+;; drawable.gc), a process of its own, the time put back however it ends)
+(deftype dark-blast-fx (process)
+  ((pos float)
+   (vel float))
+  (:states
+   dark-blast-fx-play))
+
+(defstate dark-blast-fx-play (dark-blast-fx)
+  :exit
+    (behavior ()
+      (set! *enhanced-nap-speed* 1.0))
+  :code
+    (behavior ()
+      (set! (-> self pos) 1.0)
+      (set! (-> self vel) -8.0)
+      (let ((done #f))
+        (until done
+          ;; (its time the slowed time, as Jak 2's: the slower, the longer it lasts)
+          (let ((dt (* DISPLAY_FPS_RATIO 0.016666668 (-> self pos))))
+            (+! (-> self pos) (* (-> self vel) dt))
+            (+! (-> self vel) (* 4.0 dt)))
+          (cond
+            ((< 1.0 (-> self pos)) (set! done #t))
+            ((< (-> self pos) 0.05)
+             (set! (-> self pos) 0.05)
+             (set! (-> self vel) 1.0)))
+          (set! *enhanced-nap-speed* (fmin 1.0 (-> self pos)))
+          (suspend)))
+      (set! *enhanced-nap-speed* 1.0)))
+
+(defbehavior dark-blast-fx-init dark-blast-fx ()
+  (go dark-blast-fx-play))
+
+;; (Jak 2's two models, as its bomb spawns them (manipy): its dark eco dome, black, lit white, then purple, then
+;; dark, and its white shockwave; scripts/enhanced/darkbomb_models.py, from a Jak 2 rip)
+(def-actor darkbomb :bounds (0 0 0 50))
+(def-actor darkshock :bounds (0 0 0 50))
+(deftype dark-blast-model (process-drawable)
+  ((dome symbol))
+  (:states
+   dark-blast-model-play))
+
+(defstate dark-blast-model-play (dark-blast-model)
+  :code
+    (behavior ()
+      ;; (Jak 2's: its own animation once (manipy, play1), at scale 1; the dome black, lit by its frame (Jak 2's artist
+      ;; frames, its 60ths of a second): white
+      ;; to 10, to purple by 20, to nothing by 30)
+      (ja-no-eval :group! (-> self draw art-group data 2) :num! (seek!) :frame-num 0.0)
+      (until (ja-done? 0)
+        (when (-> self dome)
+          (set-vector! (-> self draw color-mult) 0.0 0.0 0.0 1.0)
+          (let ((f (ja-frame-num 0)))
+            (cond
+              ((>= 10.0 f) (set-vector! (-> self draw color-emissive) 1.0 1.0 1.0 1.0))
+              ((>= 20.0 f)
+               (let ((k (* 0.1 (- f 10.0))))
+                 (set-vector! (-> self draw color-emissive) (- 1.0 (* 0.5 k)) (- 1.0 k) 1.0 1.0)))
+              (else
+               (let ((k (fmin 1.0 (* 0.1 (- f 20.0)))))
+                 (set-vector! (-> self draw color-emissive) (* 0.5 (- 1.0 k)) 0.0 (- 1.0 k) 1.0))))))
+        ;; (the shockwave: in Jak 2 a ripple of the picture behind it (its warp, which Jak 1 hasn't), not a light:
+        ;; here a faint glow, added, fading out over its frames)
+        (when (not (-> self dome))
+          (set-vector! (-> self draw color-mult) 0.0 0.0 0.0 1.0)
+          (let ((k (* 0.22 (fmax 0.0 (- 1.0 (/ (ja-frame-num 0) (the float (ja-num-frames 0))))))))
+            (set-vector! (-> self draw color-emissive) (* 0.8 k) (* 0.7 k) k 1.0)))
+        (ja-post)
+        (suspend)
+        (ja :num! (seek!))))
+    (none))
+
+(defbehavior dark-blast-model-init dark-blast-model ((pos vector) (dome symbol))
+  (set! (-> self dome) dome)
+  (set! (-> self root) (new 'process 'trsqv))
+  (vector-copy! (-> self root trans) pos)
+  (quaternion-identity! (-> self root quat))
+  (vector-identity! (-> self root scale))
+  (initialize-skeleton self (if dome *darkbomb-sg* *darkshock-sg*) '())
+  (logclear! (-> self mask) (process-mask actor-pause))
+  (go dark-blast-model-play))
+
+(define-extern *dark-blast-hits* int)
+(define-extern *dark-blast-kill* symbol)
+
+(defun dark-jak-blast-boom ()
+  (when *target*
+    (let ((c (new 'stack-no-clear 'vector)))
+      (vector<-cspace! c (-> *target* node-list data 5))
+      (launch-particles (-> *part-id-table* 4196) c)
+      (launch-particles (-> *part-id-table* 4197) c)
+      (launch-particles (-> *part-id-table* 4198) c)
+      ;; (Jak 2's dome, where he is, at his middle's height)
+      (let ((at (new 'stack-no-clear 'vector)))
+        (vector-copy! at (-> *target* control trans))
+        (set! (-> at y) (-> *target* control root-prim prim-core world-sphere y))
+        (process-spawn dark-blast-model at #t :init dark-blast-model-init :to *entity-pool*))
+      ;; (and its shockwave: in Jak 2 a ring drawn with the warp, the picture behind it bent, racing out over
+      ;; the ground to 38 m in half a second: the renderer's, the blast's kind 4 (EnhancedPost, enh_composite.frag),
+      ;; from his feet)
+      (let ((at (new 'stack-no-clear 'vector))
+            (dir (new 'stack-no-clear 'vector)))
+        (vector-copy! at (-> *target* control trans))
+        (set! (-> at w) (meters 30))
+        (set-vector! dir 0.0 0.0 0.0 4.0)
+        (pc-enhanced-gun-blast (the-as pointer at) (the-as pointer dir))))
+    ;; (Jak 2's: a little shake, the pad at full half a second)
+    (activate! *camera-smush-control* 819.2 15 75 1.0 0.9)
+    (cpad-set-buzz! (-> *cpad-list* cpads 0) 1 255 (seconds 0.5))
+    ;; (every enemy within 30 m: an arc to it, killed at once (a boss only thrown back))
+    (set! *dark-blast-kill* #t)
+    (dark-jak-discharge (meters 30) #t)
+    (set! *dark-blast-kill* #f)
+    ;; (Jak 2's own sound of it, darkbom0, from a Jak 2 rip: voice_lines/ENG/DARKBOM0.wav; with the slow motion,
+    ;; slowed and lower as it, as in Jak 2: darkbomb-slow.mp3, scripts/enhanced/darkbomb_slow.py)
+    (play-sound-file (if (< 0 *dark-blast-hits*) "darkjak/darkbomb-slow.mp3" "darkjak/darkbomb.mp3") 100)
+    ;; (one hit: the world all but stopped a while)
+    (when (< 0 *dark-blast-hits*)
+      (process-spawn dark-blast-fx :init dark-blast-fx-init :to *entity-pool*))
+    ;; (spent; himself again once he's up, as in Jak 2: target2.gc, target-dark-blast)
+    (set! *soul-dark* 0.0))
+  (none))
+
 ;; turning: dark eco crackling about him (k: how hard), the pad trembling, the camera a little
 (defun dark-jak-transform-shake ((k float))
   (when *target*
@@ -2240,12 +2510,167 @@
       (if (zero? (logand (-> *display* integral-frame-counter) 7)) (activate! *camera-smush-control* (* 300.0 k) 15 60 1.0 0.9))))
   (none))
 
+;; Jak Living Sky: Dark Jak's lightning, Jak 2's (target-darkjak.gc, target-part.gc, target-handler.gc): now and then a
+;; bolt from one of his joints to whatever's about him within 10 m (more than 2 m off), its zap (transform-zap); and
+;; an enemy he hits, half a second of bolts from him to it (stretched-zap), then bolts off it while it's about. Jak 2's
+;; bolts (lightning-spec): 16 points, jagged, 0.1 to 0.4 s (0.1 to 0.6 s for a hit's), in the colour of his other
+;; dark eco here (3008's, not Jak 2's white going purple);
+;; Jak 1 has no lightning, so here a bolt is glowing dots along such a line
+(defpart 3030
+  :init-specs
+  ((:texture (hotdot effects))
+   (:num 1.0)
+   (:scale-x (meters 0.2) (meters 0.06))
+   (:scale-y :copy scale-x)
+   (:r 120.0 50.0)
+   (:g 15.0 25.0)
+   (:b 210.0 45.0)
+   (:a 120.0 8.0)
+   (:fade-a -8.2)
+   (:timer (seconds 0.25))
+   (:flags (bit2 bit3))))
+
+(defpart 3031
+  :init-specs
+  ((:texture (hotdot effects))
+   (:num 1.0)
+   (:scale-x (meters 0.22) (meters 0.06))
+   (:scale-y :copy scale-x)
+   (:r 120.0 50.0)
+   (:g 15.0 25.0)
+   (:b 210.0 45.0)
+   (:a 120.0 8.0)
+   (:fade-a -5.9)
+   (:timer (seconds 0.35))
+   (:flags (bit2 bit3))))
+
+(define *dark-bolt-pts* (new 'global 'inline-array 'vector 17))
+
+;; (a bolt from a to b: its 17 points, each midpoint pushed off at random, less each halving (Jak 2's reduction))
+(defun dark-bolt ((a vector) (b vector) (part int))
+  (let ((pts *dark-bolt-pts*)
+        (len (vector-vector-distance a b)))
+    (vector-copy! (-> pts 0) a)
+    (vector-copy! (-> pts 16) b)
+    (let ((step 16)
+          (disp (fmin (meters 2) (* 0.18 len))))
+      (while (> step 1)
+        (let ((half (/ step 2))
+              (i 0))
+          (while (< i 16)
+            (let ((m (-> pts (+ i half))))
+              (vector-lerp! m (-> pts i) (-> pts (+ i step)) 0.5)
+              (+! (-> m x) (rand-vu-float-range (- disp) disp))
+              (+! (-> m y) (rand-vu-float-range (- disp) disp))
+              (+! (-> m z) (rand-vu-float-range (- disp) disp))
+              (set! (-> m w) 1.0))
+            (+! i step))
+          (set! step half)
+          (set! disp (* 0.55 disp)))))
+    ;; (dots along each piece, 12 cm apart)
+    (let ((at (new 'stack-no-clear 'vector)))
+      (dotimes (i 16)
+        (let* ((p0 (-> pts i))
+               (p1 (-> pts (+ i 1)))
+               (n (max 1 (the int (/ (vector-vector-distance p0 p1) (meters 0.12))))))
+          (dotimes (k n)
+            (vector-lerp! at p0 p1 (/ (the float k) (the float n)))
+            (set! (-> at w) 1.0)
+            (launch-particles (-> *part-id-table* part) at))))))
+  (none))
+
+;; (Jak 2's process-drawable-shock-effect: from a joint of the first half of its skeleton, six ways at random, the
+;; first that meets something more than 2 m off within the reach)
+(defun dark-shock ((pd process-drawable) (reach float) (part int))
+  (when (and pd (nonzero? (-> pd node-list)) (> (-> pd node-list length) 8))
+    (let* ((j (rand-vu-int-range 3 (/ (+ (-> pd node-list length) -1) 2)))
+           (from (vector<-cspace! (new 'stack-no-clear 'vector) (-> pd node-list data j)))
+           (move (new 'stack-no-clear 'vector))
+           (tri (new 'stack-no-clear 'collide-tri-result))
+           (rot (new 'stack-no-clear 'matrix))
+           (ang (new 'stack-no-clear 'vector))
+           (done #f))
+      (set-vector! ang (rand-vu-float-range 0.0 65536.0) (rand-vu-float-range 0.0 65536.0) (rand-vu-float-range 0.0 65536.0) 1.0)
+      (matrix-rotate-zyx! rot ang)
+      (dotimes (k 6)
+        (when (not done)
+          (case k
+            ((0) (set-vector! move 1.0 0.0 0.0 1.0))
+            ((1) (set-vector! move -1.0 0.0 0.0 1.0))
+            ((2) (set-vector! move 0.0 1.0 0.0 1.0))
+            ((3) (set-vector! move 0.0 -1.0 0.0 1.0))
+            ((4) (set-vector! move 0.0 0.0 1.0 1.0))
+            (else (set-vector! move 0.0 0.0 -1.0 1.0)))
+          (vector-rotate*! move move rot)
+          (vector-normalize! move reach)
+          (let ((t (fill-and-probe-using-line-sphere *collide-cache* from move 409.6
+                                                     (collide-kind background) pd tri
+                                                     (new 'static 'pat-surface :noentity #x1))))
+            (when (>= t 0.0)
+              (let ((to (vector+float*! (new 'stack-no-clear 'vector) from move t)))
+                (when (< (meters 2) (vector-vector-distance from to))
+                  (set! done #t)
+                  (dark-bolt from to part)))))))
+      done)))
+
+;; (the enemies he's hit: whom, since when, the last bolt's time)
+(define *dark-zap-who* (new 'static 'array uint64 4))
+(define *dark-zap-since* (new 'static 'array uint64 4))
+(define *dark-zap-last* (the-as time-frame 0))
+(define *dark-shock-last* (the-as time-frame 0))
+
+(defun dark-zap-add ((proc process))
+  (when (and proc (type-type? (-> proc type) process-drawable))
+    (let ((h (process->handle proc))
+          (slot 0))
+      ;; (its slot again if it's there, else the oldest)
+      (dotimes (i 4)
+        (cond
+          ((= (-> *dark-zap-who* i) (the-as uint h)) (set! slot i))
+          ((< (-> *dark-zap-since* i) (-> *dark-zap-since* slot)) (set! slot i))))
+      (set! (-> *dark-zap-who* slot) (the-as uint h))
+      (set! (-> *dark-zap-since* slot) (the-as uint (current-time)))
+      (play-sound-file "darkjak/stretched-zap.mp3" 80)))
+  (none))
+
+(defun dark-jak-lightning ()
+  (let ((tgt *target*))
+    (when tgt
+      ;; (on him: each frame a quarter's chance of nothing (Jak 2's stubbed wall bolt), else a tenth's of a bolt; no
+      ;; two within 0.02 s)
+      (when (time-elapsed? *dark-shock-last* (seconds 0.02))
+        (cond
+          ((< (rand-vu) 0.25) (set! *dark-shock-last* (current-time)))
+          ((< (rand-vu) 0.1)
+           (set! *dark-shock-last* (current-time))
+           (if (dark-shock tgt (meters 10) 3030) (play-sound-file "darkjak/transform-zap.mp3" 60)))))
+      ;; (the enemies he's hit, every 0.05 s: half a second of bolts from him to them, then bolts off them, 15 s at most)
+      (when (time-elapsed? *dark-zap-last* (seconds 0.05))
+        (set! *dark-zap-last* (current-time))
+        (dotimes (i 4)
+          ;; (an empty slot, 0, isn't a handle: handle->process would read through it)
+          (let ((p (if (zero? (-> *dark-zap-who* i))
+                     (the-as process-drawable #f)
+                     (the-as process-drawable (handle->process (the-as handle (-> *dark-zap-who* i)))))))
+            (cond
+              ((or (not p) (time-elapsed? (the-as time-frame (-> *dark-zap-since* i)) (seconds 15))
+                   (zero? (-> p node-list)) (< (-> p node-list length) 4))
+               (set! (-> *dark-zap-who* i) (the-as uint 0)))
+              ((not (time-elapsed? (the-as time-frame (-> *dark-zap-since* i)) (seconds 0.5)))
+               (let ((a (vector<-cspace! (new 'stack-no-clear 'vector)
+                                         (-> tgt node-list data (rand-vu-int-range 3 (+ (-> tgt node-list length) -1)))))
+                     (b (vector<-cspace! (new 'stack-no-clear 'vector)
+                                         (-> p node-list data (rand-vu-int-range 3 (+ (-> p node-list length) -1))))))
+                 (dark-bolt a b 3031)))
+              (else (dark-shock p (meters 10) 3031))))))))
+  (none))
+
 (defun dark-jak-update ()
   (cond
     ((not *dark-jak*)
      ;; turning: the ring full, L1 and R1 together, Jak free and in play
      ;; (on the ground: the turning plays out, target2.gc, and at its height dark-jak-begin)
-     (when (and (>= *soul-dark* 100.0)
+     (when (and (or (>= *soul-dark* 100.0) *dark-jak-test*)
                 (cpad-hold? 0 l1)
                 (cpad-hold? 0 r1)
                 (or (cpad-pressed? 0 l1) (cpad-pressed? 0 r1))
@@ -2263,7 +2688,15 @@
           (set-vector! (-> *target* draw color-mult) 1.0 1.0 1.0 1.0)
           (set-vector! (-> *target* draw color-emissive) 0.0 0.0 0.0 8.0)
           (launch-particles (-> *part-id-table* 3002) (-> *target* control trans))
-          (dark-jak-shots)
+          (dark-jak-lightning)
+          ;; (the Dark Blast, bought (Klaww's prize): L1 and R1 together again, a second on from turning, Jak free)
+          (when (and (or (arena-bought? 3) *dark-blast-test*)
+                     (time-elapsed? *dark-jak-start* (seconds 1))
+                     (cpad-hold? 0 l1)
+                     (cpad-hold? 0 r1)
+                     (or (cpad-pressed? 0 l1) (cpad-pressed? 0 r1))
+                     (dark-jak-can-turn?))
+            (send-event *target* 'dark-blast))
           ;; attacking: dark eco flaring from his hands and feet (the joints sk_lhand, sk_rhand, the ankles)
           (when (logtest? (-> *target* state-flags) (state-flags dangerous))
             ;; (the pad trembling as with red eco's attacks)
@@ -2576,6 +3009,14 @@
     (quest-line2 "DAXTER" "voice/daxter-white-eco.mp3" *dline-white*))
   (none))
 
+;; Daxter, after the merchant's arena offer (the first time only, with it): his line (daxter-arena-offer.mp3,
+;; 4.9 s), about 2.5 s after the merchant's ends (the pause kept for it: no other line in between)
+(define *dline-arena-offer* (new 'static 'boxed-array :type int32 #x467f 1500))
+(defun daxter-arena-offer-line ()
+  (set! *daxter-talk-until* (+ (max (quest-now) *daxter-talk-until*) (seconds 1.9)))
+  (quest-line2 "DAXTER" "voice/daxter-arena-offer.mp3" *dline-arena-offer*)
+  (none))
+
 ;; ==merchant lines (scripts/enhanced/merchant_lines.py: edit there)==
 (define *mline-first-1* (new 'static 'boxed-array :type int32 #x4664 1457))
 (define *mline-first-2* (new 'static 'boxed-array :type int32 #x4665 1724))
@@ -2603,10 +3044,13 @@
 (define *mline-arena-hit-2* (new 'static 'boxed-array :type int32 #x467a 1120))
 (define *mline-bye-nothing-1* (new 'static 'boxed-array :type int32 #x4676 713))
 (define *mline-offer* (new 'static 'boxed-array :type int32 #x4678 3910))
+(define *mline-arena-klaww-1* (new 'static 'boxed-array :type int32 #x4681 2326))
+(define *mline-arena-klaww-board* (new 'static 'boxed-array :type int32 #x4682 1997))
+(define *mline-dark-near* (new 'static 'boxed-array :type int32 #x4680 1394))
 ;; a group's lines said ("first": all, in order; the others: one at random)
 (defun merchant-group-say ((group symbol))
   ;; (in the arena, his shop's lines not: only the arena's, and his answer when struck)
-  (when (or (!= *merchant-at* 5) (member group '(arena-hello arena-won arena-lost arena-hit)))
+  (when (or (!= *merchant-at* 5) (member group '(arena-hello arena-won arena-lost arena-hit arena-klaww arena-klaww-board)))
   (case group
     (('first)
      (merchant-say "voice/merchant-first-1.mp3" *mline-first-1*)
@@ -2681,6 +3125,18 @@
      (case (rand-vu-int-count 1)
        (else (merchant-say "voice/merchant-offer.mp3" *mline-offer*)))
      )
+    (('arena-klaww)
+     (case (rand-vu-int-count 1)
+       (else (merchant-say "voice/merchant-arena-klaww-1.mp3" *mline-arena-klaww-1*)))
+     )
+    (('arena-klaww-board)
+     (case (rand-vu-int-count 1)
+       (else (merchant-say "voice/merchant-arena-klaww-board.mp3" *mline-arena-klaww-board*)))
+     )
+    (('dark-near)
+     (case (rand-vu-int-count 1)
+       (else (merchant-say "voice/merchant-dark-near.mp3" *mline-dark-near*)))
+     )
     ))
   (none))
 ;; ==end merchant lines==
@@ -2702,7 +3158,7 @@
   ;; (Dark Jak's things, 3 and 4: the dark eco's line)
   (if (merchant-quiet?)
     (merchant-group-say (case i
-                          ((5 6) 'buy-dark)
+                          ((5 6 10) 'buy-dark)
                           (else 'buy))))
   (none))
 
@@ -2715,14 +3171,17 @@
 (define *merchant-hello-time* (the-as time-frame 0))
 (define-extern *arena-lost* symbol) ;; (mod-custom-code.gc: a fight of his lost)
 (defun merchant-hello ()
-  (let ((lost (and (= *merchant-at* 5) *arena-lost*)))
+  (let ((lost (and (= *merchant-at* 5) *arena-lost*))
+        ;; (Jak as Dark Jak, at his stall: his line on it instead, whenever he comes so)
+        (dark (and *dark-jak* (!= *merchant-at* 5))))
     (when (and (>= *merchant-met* 1.0)
-               (or lost (time-elapsed? *merchant-hello-time* (seconds 45)))
+               (or lost dark (time-elapsed? *merchant-hello-time* (seconds 45)))
                (merchant-quiet?))
       (set! *merchant-hello-time* (current-time))
       ;; (at the arena, 5, its own greeting; back there after losing a fight, his line on it instead, once)
       (cond
         (lost (set! *arena-lost* #f) (merchant-group-say 'arena-lost))
+        (dark (merchant-group-say 'dark-near))
         (else (merchant-group-say (if (= *merchant-at* 5) 'arena-hello 'hello))))))
   (none))
 
@@ -2826,6 +3285,7 @@
         ((and (>= *merchant-at* 1) (<= *merchant-at* 4) (arena-open?) (< *arena-offered* 1.0))
          (set! *arena-offered* 1.0)
          (merchant-group-say 'offer)
+         (daxter-arena-offer-line)
          (auto-save-command 'auto-save 0 0 *default-pool*))
         (else (merchant-open-line))))
   :exit
@@ -2921,10 +3381,12 @@
 (define-extern arena-gate-update (function int none))
 
 
-;; Jak Living Sky: the sentinel's fight (the level pdsarena) loaded beside Misty: the arena's merchant away meanwhile
+;; Jak Living Sky: the sentinel's fight (the level pdsarena) or Klaww's (klawwarena) loaded beside Misty: the arena's
+;; merchant away meanwhile
 (defun pds-fight-loaded? ()
-  (let ((lev (level-get *level* 'pdsarena)))
-    (if (and lev (!= (-> lev status) 'inactive)) #t #f)))
+  (let ((lev (level-get *level* 'pdsarena))
+        (klw (level-get *level* 'klawwarena)))
+    (if (or (and lev (!= (-> lev status) 'inactive)) (and klw (!= (-> klw status) 'inactive))) #t #f)))
 
 ;; Jak Living Sky: Misty's silo steps (up after the arena's ambush, to the dark eco pool) gone during the merchant's
 ;; fights there: hidden and not solid while the fight's level is loaded, back after
@@ -3311,25 +3773,40 @@
   (case k
     ((0) "FUOCO INCROCIATO")
     ((1) "CAMPIONE: OSSOBELLO")
-    (else "ASSALTO DAL CIELO")))
+    ((2) "ASSALTO DAL CIELO")
+    (else "RIVINCITA: KLAWW")))
 (defun arena-fight-reward ((k int))
   (case k
     ((0) "RECUPERO VITA LENTO")
     ((1) "ECO BIANCO X3 DAI NEMICI")
-    (else "IL JET-BOARD IN VENDITA")))
+    ((2) "IL JET-BOARD IN VENDITA")
+    (else "LA DARK BLAST IN VENDITA")))
 ;; Jak Living Sky: what a fight's won (its prize's name in the shop, where it's then on sale: soul-item-name)
 (defun arena-fight-prize ((k int))
   (case k
     ((0) "RECUPERO VITA LENTO")
     ((1) "ECO BIANCO X3 DAI NEMICI")
-    (else "JET-BOARD")))
-;; the fights on offer now: the third once the warrior has put back Rock Village's pontoons
+    ((2) "JET-BOARD")
+    (else "DARK BLAST")))
+;; the fights on offer now: the third once the warrior has put back Rock Village's pontoons; the fourth, Klaww's
+;; rematch, once Ossobello's beaten and Klaww too, in the story (Mountain Pass's boss)
+;; TEMPORARY (to try Klaww's fight while it's being made): all four on offer. #f before a release
+(define *klaww-test* #f)
+;; (the menu shows all four, those not open yet grey, "BLOCCATA", how to open them under them)
+(defconstant ARENA-FIGHTS 4)
+(defun arena-fight-locked-how ((k int))
+  (case k
+    ((2) "SBLOCCA: PAGA IL GUERRIERO DI ROCK VILLAGE")
+    (else "SBLOCCA: BATTI KLAWW NELLA STORIA E OSSOBELLO")))
 (defun arena-fights ()
   ;; (paid: his reward speech's stage closed, the pontoons up; his cell picked up or not)
-  (if (or (task-closed? (game-task village2-warrior-money) (task-status need-reward-speech))
-          (task-complete? *game-info* (game-task village2-warrior-money)))
-    3
-    2))
+  (cond
+    (*klaww-test* 4)
+    ((not (or (task-closed? (game-task village2-warrior-money) (task-status need-reward-speech))
+              (task-complete? *game-info* (game-task village2-warrior-money))))
+     2)
+    ((and (arena-won? 1) (task-complete? *game-info* (game-task ogre-boss))) 4)
+    (else 3)))
 
 ;; Jak Living Sky: an arena fight won (k: arena-fight-name's): the fanfare and what's won on screen, then black and
 ;; Jak back before the merchant at the arena's centre (the fight's level gone, he's there again)
@@ -3385,14 +3862,16 @@
   (when (cpad-pressed? 0 up)
     (cpad-clear! 0 up)
     (sound-play "cursor-up-down")
-    (set! *arena-cursor* (if (> *arena-cursor* 0) (+ *arena-cursor* -1) (+ (arena-fights) -1))))
+    (set! *arena-cursor* (if (> *arena-cursor* 0) (+ *arena-cursor* -1) (+ ARENA-FIGHTS -1))))
   (when (cpad-pressed? 0 down)
     (cpad-clear! 0 down)
     (sound-play "cursor-up-down")
-    (set! *arena-cursor* (if (< *arena-cursor* (+ (arena-fights) -1)) (+ *arena-cursor* 1) 0)))
+    (set! *arena-cursor* (if (< *arena-cursor* (+ ARENA-FIGHTS -1)) (+ *arena-cursor* 1) 0)))
   (when (cpad-pressed? 0 circle)
     (cpad-clear! 0 circle)
     (cond
+      ;; (not open yet: no)
+      ((>= *arena-cursor* (arena-fights)) (pc-enhanced-denied))
       ;; the third: the PDS sentinel (The Forgotten Lands, by Kuitar5): Misty again, its fight's level beside it
       ((= *arena-cursor* 2)
        (sound-play "cursor-options")
@@ -3408,6 +3887,23 @@
        (sound-play "cursor-options")
        (set! *soul-shop-open* #f)
        (ossobello-start))
+      ;; the fourth: Klaww's rematch, Misty again, his level beside it (klawwarena-obs.gc)
+      ((= *arena-cursor* 3)
+       (sound-play "cursor-options")
+       (set! *soul-shop-open* #f)
+       (cond
+         ;; (chosen the first time: the merchant's advice first (buy the JET-Board and use it, or use it, Jak with it
+         ;; already), the fight after it, *arena-won*'s bit 16 for it said)
+         ((not (logtest? (the int *arena-won*) (ash 1 16)))
+          (set! *arena-won* (the float (logior (the int *arena-won*) (ash 1 16))))
+          (if (zero? *soul-board*) (merchant-group-say 'arena-klaww) (merchant-group-say 'arena-klaww-board))
+          (process-spawn-function process
+                                  (lambda :behavior process ()
+                                    (suspend-for (+ (the time-frame (-> (if (zero? *soul-board*) *mline-arena-klaww-1* *mline-arena-klaww-board*) 1))
+                                                    (seconds 0.5)))
+                                    (start 'play (get-continue-by-name *game-info* "misty-klaww")))
+                                  :to *default-pool*))
+         (else (start 'play (get-continue-by-name *game-info* "misty-klaww")))))
       ;; (the others: not yet)
       (else (pc-enhanced-denied))))
   (when (cpad-pressed? 0 triangle)
@@ -3415,7 +3911,8 @@
     (sound-play "cursor-options")
     (set! *soul-shop-open* #f))
   ;; (in the panel of the menus: the fights one a row, those won said; the chosen one's prize under them)
-  (let ((n (arena-fights))
+  (let ((n ARENA-FIGHTS)
+        (open (arena-fights))
         (won 0))
     (dotimes (k n)
       (if (arena-won? k) (+! won 1)))
@@ -3425,9 +3922,14 @@
     (format (clear *temp-string*) "VINTE ~D DI ~D" won n)
     (ui-panel-head "ARENA" *temp-string*)
     (dotimes (k n)
-      (ui-panel-row k (arena-fight-name k) (if (= k *arena-cursor*) (font-color progress-yellow) (font-color default))
-                    (if (arena-won? k) "VINTA" "") (font-color progress-blue) 0.55))
-    (format (clear *temp-string*) "PREMIO: ~S" (arena-fight-reward *arena-cursor*))
+      (if (< k open)
+        (ui-panel-row k (arena-fight-name k) (if (= k *arena-cursor*) (font-color progress-yellow) (font-color default))
+                      (if (arena-won? k) "VINTA" "") (font-color progress-blue) 0.55)
+        (ui-panel-row k (arena-fight-name k) (if (= k *arena-cursor*) (font-color menu-selected) (font-color menu-invalid))
+                      "BLOCCATA" (font-color red) 0.55)))
+    (if (< *arena-cursor* open)
+      (format (clear *temp-string*) "PREMIO: ~S" (arena-fight-reward *arena-cursor*))
+      (format (clear *temp-string*) "~S" (arena-fight-locked-how *arena-cursor*)))
     (ui-panel-text-mid *temp-string* (+ (ui-panel-row-y n) 2.0) 0.5 (font-color progress-yellow))
     (ui-panel-foot (+ n 1) "~Y~22L<~Z~Y~25L@~Z~Y~1L>~Z~Y~23L[~Z~+26H COMBATTI" "" "~Y~22L<~Z~Y~26L;~Z~Y~1L>~Z~Y~23L[~Z~+26H ESCI"))
   (none))

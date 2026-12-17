@@ -1717,7 +1717,8 @@ void EnhancedPost::apply_to_scene(GLuint render_fbo,
                                   [&](const Blast& b) {
                                     // gun blasts are short: free their slots for the next ones
                                     // (fx_detail: an explosion's dust and debris last longer)
-                                    const double life = b.kind == 2   ? 0.3
+                                    const double life = b.kind == 4   ? 0.6
+                                                        : b.kind == 2 ? 0.3
                                                         : b.kind != 0 ? 0.7
                                                         : m_settings.fx_detail > 0.f ? 2.4
                                                                                      : 1.6;
@@ -1745,8 +1746,8 @@ void EnhancedPost::apply_to_scene(GLuint render_fbo,
         break;
       }
       float age = (float)(m_time - b.start);
-      if (age > 0.6f) {
-        continue;  // the flash is over (the sparks fly on)
+      if (age > 0.6f || b.kind == 4) {
+        continue;  // the flash is over (the sparks fly on); the dark bomb's wave: no flash
       }
       Candidate c;
       for (int col = 0; col < 3; col++) {
@@ -5797,15 +5798,14 @@ void EnhancedPost::draw_menu() {
   }
   drawn_frame = ImGui::GetFrameCount();
   // no close button: \ or F1 closes it (and gives the mouse back to the camera); Select + R3 on a pad
-  if (!ImGui::Begin("Jak Living Sky  ( \\, F1 or Select+R3 closes )", nullptr,
+  if (!ImGui::Begin("Dark Eco Rising  ( \\, F1 or Select+R3 closes )", nullptr,
                     ImGuiWindowFlags_AlwaysAutoResize)) {
     ImGui::End();
     return;
   }
   auto& s = m_settings;
   // photo mode: in and out, and while it's on its filter
-  if (!enhanced_light() &&
-      ImGui::Button(g_enhanced_menu.photo ? "Leave photo mode  (F3, Start)" : "Photo mode  (F3)")) {
+  if (ImGui::Button(g_enhanced_menu.photo ? "Leave photo mode  (F3, Start)" : "Photo mode  (F3)")) {
     if (g_enhanced_menu.editor) {
       enhanced_editor_toggle();
     } else {
@@ -5816,7 +5816,7 @@ void EnhancedPost::draw_menu() {
     }
   }
   // the in-game editor: photo mode with tools to paint grass, place things, light them
-  if (!enhanced_light()) {
+  if (true) {  // (all its options in the mod's build too, as before v2.1)
     ImGui::SameLine();
     if (ImGui::Button(g_enhanced_menu.editor ? "Leave the editor  (F4)" : "Editor  (F4)")) {
       enhanced_editor_toggle();
@@ -5851,12 +5851,12 @@ void EnhancedPost::draw_menu() {
       }
     }
     // the game's nap window (and the beds, the report: not in Enhanced Light)
-    if (!enhanced_light() && ImGui::Button("Nap...  (N, Select)")) {
+    if (ImGui::Button("Nap...  (N, Select)")) {
       g_enhanced_menu.ask(12, "");
       g_enhanced_menu.open = false;
     }
     // a bed for the nap: Jak standing on it (saved in game/assets/enhanced/beds.json)
-    if (!enhanced_light()) {
+    if (true) {  // (all its options in the mod's build too, as before v2.1)
       auto& beds = g_beds[game_index()];
       const auto& pl = g_enhanced_player;
       ImGui::SameLine();
@@ -5888,7 +5888,7 @@ void EnhancedPost::draw_menu() {
     }
     // the report window (scripts\enhanced\report.ps1, also opened by the launcher after a crash),
     // read as text like update.ps1 so the execution policy doesn't matter
-    if (!enhanced_light()) {
+    if (true) {  // (all its options in the mod's build too, as before v2.1)
       const auto proj = file_util::get_jak_project_dir();
       const fs::path ps1 = proj / "scripts" / "enhanced" / "report.ps1";
       ImGui::SameLine();
@@ -6035,7 +6035,7 @@ void EnhancedPost::draw_menu() {
     ImGui::SetNextItemWidth(200);
     ImGui::SliderFloat("Lamp strength", &s.lamp_strength, 0.f, 3.f, "%.2f");
     // (not in the published mod: an editor's)
-    if (!enhanced_light() && ImGui::TreeNode("Place a light")) {
+    if (ImGui::TreeNode("Place a light")) {
       // a light of your own where Jak stands, 2.5 m up (saved in game/assets/enhanced/lights.json)
       static float color[3] = {1.f, 0.62f, 0.32f};
       static float radius = 8.f;
@@ -6097,14 +6097,14 @@ void EnhancedPost::draw_menu() {
   }
   // (the published mod, OpenGOAL's launcher's build: only Living Sky's own settings, the time of day and the
   // menu's key; no view, rules, scenes or teleport)
-  if (!enhanced_light() && ImGui::CollapsingHeader("View", ImGuiTreeNodeFlags_DefaultOpen)) {
+  if (ImGui::CollapsingHeader("View", ImGuiTreeNodeFlags_DefaultOpen)) {
     ImGui::SetNextItemWidth(200);
     int fov = g_enhanced_menu.fov;
     if (ImGui::SliderInt("Field of view %", &fov, 80, 140)) {
       g_enhanced_menu.fov = fov;
     }
   }
-  if (!enhanced_light() && ImGui::CollapsingHeader("Gameplay", ImGuiTreeNodeFlags_DefaultOpen)) {
+  if (ImGui::CollapsingHeader("Gameplay", ImGuiTreeNodeFlags_DefaultOpen)) {
     bool hard_rules = g_enhanced_menu.hard_rules;
     if (ImGui::Checkbox("Hard rules (white eco, fewer hits, after a restart)", &hard_rules)) {
       g_enhanced_menu.hard_rules = hard_rules;
@@ -6160,7 +6160,8 @@ void EnhancedPost::draw_menu() {
     static const char* names[EnhancedMenu::kShortcuts] = {"This menu (\\ too)", "Photo mode",
                                                           "Nap", "Next game of the trilogy"};
     const int listening = g_enhanced_menu.listening;
-    for (int i = 0; i < (enhanced_light() ? 1 : EnhancedMenu::kShortcuts); i++) {
+    // (Jak Living Sky: all but the next game's, the mod's build Jak 1 alone)
+    for (int i = 0; i < (enhanced_light() ? 3 : EnhancedMenu::kShortcuts); i++) {
       ImGui::PushID(i);
       ImGui::TextUnformatted(names[i]);
       ImGui::SameLine(260);
@@ -6180,10 +6181,10 @@ void EnhancedPost::draw_menu() {
     ImGui::TextDisabled("The game's own buttons: its Options menu.");
   }
   // Jak Living Sky: the scenes made in the game
-  if (!enhanced_light()) {
+  if (true) {  // (all its options in the mod's build too, as before v2.1)
     enhanced_cutscene::draw_menu();
   }
-  if (!enhanced_light() && ImGui::CollapsingHeader("Teleport", ImGuiTreeNodeFlags_DefaultOpen)) {
+  if (ImGui::CollapsingHeader("Teleport", ImGuiTreeNodeFlags_DefaultOpen)) {
     int shown = 0;
     for (const auto& p : enhanced_places()) {
       if (shown++ % 2) {

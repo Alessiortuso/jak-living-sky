@@ -2088,6 +2088,38 @@ void main() {
   for (int i = 0; i < blast_count; i++) {
     vec3 bp = blast_pos[i].xyz;
     float age = blast_age[i];
+    // Jak 2's dark bomb's shockwave (kind 4; skel-generic-blast, drawn there with the warp: the picture
+    // behind it bent): a band over the ground racing out from his feet, its radii as its animation's (every
+    // 3rd of its 16 frames, 30 a second), nothing lit
+    if (blast_dir[i].w > 3.5) {
+      if (d > 1e-7 && age < 0.55) {
+        float rin[6] = float[6](2.1, 3.8, 8.9, 16.9, 26.7, 37.7);
+        float rout[6] = float[6](3.0, 11.1, 20.9, 29.9, 36.4, 38.9);
+        float t = clamp(age / 0.5, 0.0, 1.0) * 5.0;
+        int k0 = int(min(floor(t), 4.0));
+        float f = t - float(k0);
+        float ri = mix(rin[k0], rin[k0 + 1], f) * 4096.0;
+        float ro = mix(rout[k0], rout[k0 + 1], f) * 4096.0;
+        vec3 rel3 = p - bp;
+        float hh = dot(rel3, up_view);
+        vec3 hz = rel3 - up_view * hh;
+        float x = (length(hz) - ri) / max(ro - ri, 1.0);
+        float w = (x > 0.0 && x < 1.0) ? sin(3.14159 * x) : 0.0;
+        // (on the ground and a little over it: it's a metre tall at most)
+        w *= 1.0 - smoothstep(2.0 * 4096.0, 6.0 * 4096.0, abs(hh));
+        w *= 1.0 - smoothstep(0.4, 0.55, age);
+        if (w > 0.001) {
+          vec3 outp = p + normalize(hz + 1e-6) * 4096.0;
+          if (outp.z > 1.0) {
+            vec2 ouv = vec2(outp.x * proj.z / outp.z, outp.y * proj.w / outp.z) * 0.5 + 0.5;
+            vec2 sdir = normalize(ouv - tex_coord + 1e-6);
+            // (a lens: pushed out at the band's middle, rippling across it)
+            uv += sdir * w * (0.018 + 0.008 * sin(x * 18.85 - age * 30.0)) * blast_strength;
+          }
+        }
+      }
+      continue;
+    }
     float ring = blast_pos[i].w * (1.0 + 14.0 * age);  // game units
     vec2 cuv = vec2(bp.x * proj.z / bp.z, bp.y * proj.w / bp.z) * 0.5 + 0.5;
     vec2 size = abs(vec2(proj.z, proj.w)) * 0.5 * ring / bp.z;  // the ring's radii in uv
@@ -3538,7 +3570,7 @@ void main() {
   // short streak along its motion, white-hot to orange as it cools, hidden behind the scene
   for (int i = 0; i < blast_count; i++) {
     float age = blast_age[i];
-    if (blast_sparks <= 0.0 || age > 1.5) {
+    if (blast_sparks <= 0.0 || age > 1.5 || blast_dir[i].w > 3.5) {
       continue;
     }
     vec3 bp = blast_pos[i].xyz;

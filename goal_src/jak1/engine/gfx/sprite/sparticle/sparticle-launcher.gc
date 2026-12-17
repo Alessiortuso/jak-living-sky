@@ -85,7 +85,9 @@
   (let ((v1-0 *part-group-id-table*))
     ;; og:preserve-this
     ;; just check if we are inside the array.
-    (and (>= (the-as int arg0) (the-as int (-> v1-0 data))) (< (the-as int arg0) (the-as int (&-> v1-0 1024))))))
+    ;; Jak Living Sky: the whole table (4096 since the mod's own groups, not the game's 1024: past it, a group found by
+    ;; name was taken for something else, effect-control.gc, and crashed)
+    (and (>= (the-as int arg0) (the-as int (-> v1-0 data))) (< (the-as int arg0) (the-as int (&-> v1-0 (-> v1-0 length)))))))
 
 (defun unlink-part-group-by-heap ((arg0 kheap))
   "Find all particle groups that are stored in the specified heap and set them to 0."

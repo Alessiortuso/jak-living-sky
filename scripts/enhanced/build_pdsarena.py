@@ -176,7 +176,7 @@ level = {
     'automatic_wall_angle': 45.0,
     'double_sided_collide': False,
     'base_id': 95000,  # (free: Brume's 253 actors take 60000-60252, their saved states were ours)
-    'art_groups': [],
+    'art_groups': ['swamp-rat-ag', 'kermit-ag'],  # (the mod's swamp rats and frogs, its second wave's)
     'custom_models': MODEL_NAMES,
     'textures': [['misty-vis-alpha']],  # (Misty's sky page: also what makes the builder read Misty's data below)
     # Misty's texture remap, sky and tpages (filled in from its bsp): without tpages the level logs in none and the
@@ -195,8 +195,8 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 # villagep-obs: target-warp-in is there (as in each village's DGO), and this level takes the village's place beside
 # Misty: without it Jak's warp-in state is left pointing into the unloaded village
-gd = ['"villagep-obs.o"', '"pdsarena-obs.o"', '"pds-nav.o"', '"pds-boss-part.o"', '"pds-boss-setup.o"', '"pds-boss-extras.o"',
-      '"pds-boss-states.o"', '"eichar-pole+0-ag.go"', '"redring-ag.go"'] + ['"%s-ag.go"' % m for m in MODEL_NAMES]
+gd = ['"villagep-obs.o"', '"swamp-rat.o"', '"kermit.o"', '"pdsarena-obs.o"', '"pds-nav.o"', '"pds-boss-part.o"', '"pds-boss-setup.o"', '"pds-boss-extras.o"',
+      '"pds-boss-states.o"', '"eichar-pole+0-ag.go"', '"redring-ag.go"', '"swamp-rat-ag.go"', '"kermit-ag.go"'] + ['"%s-ag.go"' % m for m in MODEL_NAMES]
 (OUT / 'pdsarena.gd').write_text(
     ';; Jak Living Sky: the PDS sentinel fight\'s level (build_pdsarena.py)\n'
     '("PDS.DGO"\n (\n  ' + '\n  '.join(gd + ['"pdsarena.go"']) + '\n  )\n )\n', encoding='utf-8')

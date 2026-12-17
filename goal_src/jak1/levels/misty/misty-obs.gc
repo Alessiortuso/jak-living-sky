@@ -1574,6 +1574,46 @@
     (go boat-fuelcell-idle))
   (none))
 
+;; Jak Living Sky: an arena fight's own music (custom_assets/jak1/audio/arena/<file>), on the main music player as the
+;; sentinel's (pdsarena-obs.gc): Misty's own music silent the while, paused with the game; a child of the fight (gone
+;; with it, won, lost or left: the music stops). Fuoco incrociato's from its first wave, Ossobello's from his coming in
+(define-extern *main-music-busy* symbol)
+(define-extern *last-music-level* symbol)
+
+(deftype arena-music (process)
+  ((paused symbol))
+  (:state-methods
+   active))
+
+(defmethod deactivate ((this arena-music))
+  (format 0 "[arena] music stop~%")
+  (stop-main-music)
+  (remove-setting! 'music-volume)
+  (set! *main-music-busy* #f)
+  (set! *last-music-level* #f)
+  (call-parent-method this)
+  (none))
+
+(defstate active (arena-music)
+  :virtual #t
+  :code
+    (behavior ()
+      (loop
+        (let ((p (if (paused?) #t #f)))
+          (when (!= p (-> self paused))
+            (if p (pause-main-music) (resume-main-music))
+            (set! (-> self paused) p)))
+        (suspend))))
+
+(defbehavior arena-music-init-by-other arena-music ((file string))
+  (process-mask-clear! (-> self mask) pause menu)
+  (set! (-> self paused) #f)
+  (set! *main-music-busy* #t)
+  (format 0 "[arena] music play ~A~%" file)
+  (play-main-music file (the int (-> *setting-control* default music-volume)))
+  (set-setting! 'music-volume 'abs 0.0 0)
+  (go-virtual active))
+
 ;; ---------------------------------------------------------------------------------------------------------
 ;; Jak Living Sky: the merchant's first arena fight, "FUOCO INCROCIATO": in Misty's own arena, three waves of its
 ;; lurkers (6, 9, 12 of them; 3, 4, 5 at once) coming in as its ambush's do (the ambush's own battlecontroller entity:
@@ -1592,7 +1632,8 @@
 (defconstant CROSSFIRE-WAVES 3)
 
 (deftype crossfire-battle (battlecontroller)
-  ((wave int32))
+  ((wave  int32)
+   (music handle))
   (:state-methods
    crossfire-intro
    crossfire-rest
@@ -1771,6 +1812,11 @@
         (suspend))
       (crossfire-setup-wave)
       (crossfire-spitters)
+      ;; (its music from the first wave on)
+      (if (not (handle->process (-> self music)))
+        (set! (-> self music)
+              (ppointer->handle (process-spawn arena-music :init arena-music-init-by-other "arena/fuoco-incrociato.mp3"
+                                               :to self))))
       (go-virtual crossfire-wave)))
 
 (defstate crossfire-wave (crossfire-battle)
@@ -1800,6 +1846,9 @@
                  ;; (the fight still on until the victory screen's black: the merchant not back yet; the cannon and
                  ;; the spitters quiet the while)
                  (format 0 "[crossfire] won~%")
+                 ;; (its music off: the fanfare heard)
+                 (let ((m (handle->process (-> self music))))
+                   (if m (deactivate m)))
                  (set! *crossfire-cannon* #f)
                  (let ((c (-> self child)))
                    (while c
@@ -1844,6 +1893,7 @@
   (set! (-> self camera-on) #f)
   (set! (-> self final-pickup-type) (pickup-type none))
   (set! (-> self wave) 0)
+  (set! (-> self music) (the-as handle #f))
   (format 0 "[crossfire] begun: ~D spawners, ~D kinds~%" (-> self spawner-count) (-> self creature-type-count))
   (go-virtual crossfire-intro))
 
@@ -1876,8 +1926,7 @@
 (defconstant OSSOBELLO-HITS 9)
 
 (deftype ossobello-battle (crossfire-battle)
-  ((boss  handle)
-   (music handle)
+  ((boss  handle)       ;; (his music: the fight's, crossfire-battle's)
    (shown float)
    (phase int32)         ;; 0; 1 at 6 hits left (three babaks in); 2 at 3 (dark eco, three dark bonelurkers in)
    (said  time-frame)
@@ -1915,46 +1964,6 @@
           (dotimes (i (+ most -1))
             (soul-shop-box (+ x (/ (* w (+ i 1)) most)) y 1 h 0 0 0 #x50))))))
   (none))
-
-;; Jak Living Sky: his fight's music, "ossobello" (custom_assets/jak1/audio/arena/ossobello.mp3), on the main
-;; music player as the sentinel's (pdsarena-obs.gc): from his coming in to his death, Misty's own music silent the while,
-;; paused with the game; a child of the fight (gone with it, lost or left: the music stops)
-(define-extern *main-music-busy* symbol)
-(define-extern *last-music-level* symbol)
-
-(deftype ossobello-music (process)
-  ((paused symbol))
-  (:state-methods
-   active))
-
-(defmethod deactivate ((this ossobello-music))
-  (format 0 "[ossobello] music stop~%")
-  (stop-main-music)
-  (remove-setting! 'music-volume)
-  (set! *main-music-busy* #f)
-  (set! *last-music-level* #f)
-  (call-parent-method this)
-  (none))
-
-(defstate active (ossobello-music)
-  :virtual #t
-  :code
-    (behavior ()
-      (loop
-        (let ((p (if (paused?) #t #f)))
-          (when (!= p (-> self paused))
-            (if p (pause-main-music) (resume-main-music))
-            (set! (-> self paused) p)))
-        (suspend))))
-
-(defbehavior ossobello-music-init-by-other ossobello-music ()
-  (process-mask-clear! (-> self mask) pause menu)
-  (set! (-> self paused) #f)
-  (set! *main-music-busy* #t)
-  (format 0 "[ossobello] music play~%")
-  (play-main-music "arena/ossobello.mp3" (the int (-> *setting-control* default music-volume)))
-  (set-setting! 'music-volume 'abs 0.0 0)
-  (go-virtual active))
 
 ;; the ambush's kind of lurker of that name (-1: none)
 (defbehavior ossobello-kind ossobello-battle ((name symbol))
@@ -2420,7 +2429,7 @@
            (ossobello-make! e OSSOBELLO-HITS)
            (set! (-> self boss) (process->handle e))
            (set! (-> self music)
-                 (ppointer->handle (process-spawn ossobello-music :init ossobello-music-init-by-other :to self)))
+                 (ppointer->handle (process-spawn arena-music :init arena-music-init-by-other "arena/ossobello.mp3" :to self)))
            (ossobello-sound (static-sound-name "ogre-roar1") (-> (the-as process-drawable e) root trans))
            (format 0 "[ossobello] in~%"))
           (else

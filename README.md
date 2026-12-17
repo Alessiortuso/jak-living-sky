@@ -1,7 +1,11 @@
-# Jak Living Sky
+# Jak and Daxter: Dark Eco Rising
+
+(formerly Jak Living Sky)
 
 A mod for Jak and Daxter: The Precursor Legacy on [OpenGOAL](https://opengoal.dev), with new graphics
-and living weather. It is based on
+and living weather, and Jak 2's Dark Jak: fill the dark eco ring by beating corrupted enemies and turn into him,
+with Jak 2's moves, sounds, lightning, horns and final blast (sold in the merchant's shop once Klaww is beaten in his
+arena). It is based on
 [Jak Enhanced Trilogy](https://github.com/stichlola/jak-enhanced-trilogy) by stichlola, whose README
 follows.
 

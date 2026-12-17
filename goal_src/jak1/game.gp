@@ -1709,6 +1709,16 @@
 (build-actor "pds-plat-rectangle" :gen-mesh #t)
 (build-actor "pds-swingpole" :gen-mesh #t)
 (build-actor "pds-cam")
+;; Jak Living Sky: the merchant's last arena fight, the Klaww rematch, on Misty's arena (its level beside Misty, as
+;; pdsarena: scripts/enhanced/build_klawwarena.py)
+(build-custom-level "klawwarena")
+(custom-level-cgo "KLW.DGO" "klawwarena/klawwarena.gd")
+;; (scripts/enhanced/arenalauncher_model.py: the blue eco launcher's pad, Sentinel Beach's, on the ground)
+(build-actor "arenalauncher")
+;; (build_klawwarena.py: the islands dark eco Klaww blows up)
+(build-actor "klawwisle" :gen-mesh #t)
+;; (build_klawwarena.py: dark eco Klaww's shield, a see-through sphere)
+(build-actor "klawwshield")
 
 ;; generate the art group for a custom actor.
 ;; requires a .glb model file in custom_assets/jak1/models/custom_levels
@@ -1751,6 +1761,11 @@
 (build-actor "arenagate")
 ;; Jak Living Sky: Dark Jak's transformation, an animation of Jak's (scripts/enhanced/darkjak_anim.py)
 (build-actor "darkjak-turn" :texture-bucket #f :master-art-group "eichar-ag")
+;; Jak Living Sky: Jak 2's Dark Jak animations on Jak (scripts/enhanced/darkjak2_anims.py, from a Jak 2 rip)
+(build-actor "darkjak2" :texture-bucket #f :master-art-group "eichar-ag")
+;; Jak Living Sky: the Dark Blast's dome and shockwave, Jak 2's (scripts/enhanced/darkbomb_models.py)
+(build-actor "darkbomb")
+(build-actor "darkshock")
 
 (build-actor "board" :texture-bucket 2 :force-run #t)
 (build-actor "eichar-board+0"
@@ -2370,7 +2385,7 @@
 (goal-src "levels/brume/brume-obs.gc" "process-drawable" "linear-plat")
 (goal-src-sequence
  "levels/pdsarena/"
- :deps ("$OUT/obj/bonelurker.o" "$OUT/obj/babak.o" "$OUT/obj/robotboss-weapon.o")
+ :deps ("$OUT/obj/bonelurker.o" "$OUT/obj/babak.o" "$OUT/obj/swamp-rat.o" "$OUT/obj/kermit.o" "$OUT/obj/robotboss-weapon.o")
  "pdsarena-obs.gc"
  "pds-nav.gc"
  "pds-boss-part.gc"
@@ -2378,6 +2393,7 @@
  "pds-boss-extras.gc"
  "pds-boss-states.gc"
  )
+(goal-src "levels/klawwarena/klawwarena-obs.gc" "process-drawable" "ogre-part" "racer-part" "misty-obs")
 (goal-src "levels/abandoned/abandoned-obs.gc" "process-drawable")
 (goal-src "levels/abandoned/pathing-minecart.gc" "process-drawable")
 (goal-src "levels/mount/mount-obs.gc" "process-drawable")

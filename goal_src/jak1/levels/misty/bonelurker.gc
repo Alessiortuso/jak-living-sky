@@ -87,7 +87,8 @@
       (set! (-> a1-1 param 0) (the-as uint 'powerup))
       (set! (-> a1-1 param 1) (the-as uint 2))
       (cond
-        ((or (send-event-function *target* a1-1) (= (-> arg1 param 1) 'explode))
+        ;; Jak Living Sky: Dark Jak's blows kill a bonelurker at once (Ossobello's handled above)
+        ((or (send-event-function *target* a1-1) (= (-> arg1 param 1) 'explode) *dark-jak*)
          (logclear! (-> this mask) (process-mask actor-pause))
          (go (method-of-object this nav-enemy-die))
          'die)
@@ -112,10 +113,16 @@
             (logclear! (-> this nav-enemy-flags) (nav-enemy-flags navenmf6))
             'push)))))))
 
+;; Jak Living Sky: the Dark Blast kills a bonelurker at once (even stunned), but not Ossobello
+(set! *dark-blast-spare?* (lambda ((e nav-enemy))
+                            (and (type-type? (-> e type) bonelurker) (> (-> (the-as bonelurker e) boss-hp-max) 0))))
+
 (defbehavior bonelurker-stunned-event-handler bonelurker ((arg0 process) (arg1 int) (arg2 symbol) (arg3 event-message-block))
   (case arg2
+    (('instant-death) (nav-enemy-default-event-handler arg0 arg1 arg2 arg3))
     (('attack)
-     (when (time-elapsed? (-> self state-time) (seconds 0.5))
+     ;; (Jak Living Sky: Dark Jak's blows at once, a bonelurker's (not Ossobello's))
+     (when (or (time-elapsed? (-> self state-time) (seconds 0.5)) (and *dark-jak* (<= (-> self boss-hp-max) 0)))
        ;; Jak Living Sky: Ossobello: a hit taken (Jak shoved off); his last, his death; else back up at once
        (when (> (-> self boss-hp-max) 0)
          (+! (-> self boss-hp) -1)

@@ -1,0 +1,54 @@
+// Jak Living Sky: the Klaww rematch on Misty's arena. Made by scripts/enhanced/build_klawwarena.py: edit there.
+{
+  "long_name": "klawwarena",
+  "iso_name": "KLWARENA",
+  "nickname": "klw",
+  "gltf_file": "custom_assets/jak1/levels/klawwarena/klawwarena.glb",
+  "automatic_wall_detection": true,
+  "automatic_wall_angle": 45.0,
+  "double_sided_collide": false,
+  "base_id": 96000,
+  "art_groups": [
+    "ogreboss-ag"
+  ],
+  "custom_models": [
+    "arenalauncher",
+    "klawwisle",
+    "klawwshield"
+  ],
+  "textures": [
+    [
+      "misty-vis-alpha"
+    ]
+  ],
+  "tex_remap": "misty",
+  "sky": "misty",
+  "tpages": [],
+  "ambients": [],
+  "actors": [
+    {
+      "trans": [
+        -197.28,
+        28.0,
+        958.28
+      ],
+      "etype": "klaww-master",
+      "game_task": 0,
+      "quat": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "bsphere": [
+        -197.28,
+        28.0,
+        958.28,
+        60.0
+      ],
+      "lump": {
+        "name": "klawwarena-klaww-master-01"
+      }
+    }
+  ]
+}

@@ -1379,6 +1379,12 @@ nav-enemy-default-event-handler
 (define-extern *dark-jak* symbol)
 (define *dark-blast-center* (new 'global 'vector))
 (define *dark-blast-reach* 0.0)
+;; (the Dark Blast's: every enemy it reaches killed at once, not thrown back; but a boss (Ossobello: bonelurker.gc
+;; sets the test) only thrown)
+(define *dark-blast-kill* #f)
+(define *dark-blast-spare?* (the-as (function nav-enemy symbol) #f))
+;; (how many it reached, the last time: the Dark Blast's slow motion only with one hit, as Jak 2's)
+(define *dark-blast-hits* 0)
 
 ;; thrown back from him by his dark eco: stunned 2.5 s (chasing and attacking him no more: its flee state
 ;; holds it), pushed away about 5 m
@@ -1391,6 +1397,7 @@ nav-enemy-default-event-handler
 (defun soul-dark-jak-blast ((center vector) (reach float))
   (set! (-> *dark-blast-center* quad) (-> center quad))
   (set! *dark-blast-reach* reach)
+  (set! *dark-blast-hits* 0)
   (iterate-process-tree
     *active-pool*
     (lambda ((p process))
@@ -1406,7 +1413,10 @@ nav-enemy-default-event-handler
                   (+! (-> q y) (* (meters 0.5) (sin (* 4096.0 (the float (* i 5))))))
                   (launch-particles (-> *part-id-table* 3009) q)))
               (launch-particles (-> *part-id-table* 3003) at))
-            (soul-dark-jak-throw e))))
+            (+! *dark-blast-hits* 1)
+            (if (and *dark-blast-kill* (not (and *dark-blast-spare?* (*dark-blast-spare?* e))))
+              (send-event e 'instant-death)
+              (soul-dark-jak-throw e)))))
       #t)
     *null-kernel-context*)
   (none))

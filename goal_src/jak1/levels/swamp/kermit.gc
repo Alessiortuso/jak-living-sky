@@ -695,9 +695,10 @@ nav-enemy-default-event-handler
        (vector-xz-normalize! (-> self collide-info transv) f0-5))
      (seek-toward-heading-vec! (-> self collide-info) (-> self rotate-dir) (-> self rotate-speed) (seconds 0.05))
      (vector-v++! (-> self collide-info transv) (compute-acc-due-to-gravity (-> self collide-info) (new-stack-vector0) 0.0))
+     ;; Jak Living Sky: its info's ground (background, as it was; the PDS fight's floor too while that's on)
      (integrate-for-enemy-with-move-to-ground! (-> self collide-info)
                                                (-> self collide-info transv)
-                                               (collide-kind background)
+                                               (-> self nav-info gnd-collide-with)
                                                8192.0
                                                #t
                                                #f
