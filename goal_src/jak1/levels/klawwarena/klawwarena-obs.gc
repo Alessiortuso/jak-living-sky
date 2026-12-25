@@ -192,6 +192,73 @@
 ;; (the island the volley's yellow eco went to: the blue eco's elsewhere)
 (define *klaww-skip-isle* -1)
 
+;; the blast's and the throw's flash, sparks and streaks (group-ogreboss-pre-missile, -missile-impact), Mountain Pass's:
+;; ogre-obs.gc has them, not ogre-part.gc, and this level hasn't ogre-obs. Without them here, after a visit to Mountain
+;; Pass the particle table still pointed at that level's memory, freed and reused: garbage run as particles, the game
+;; stuck a second or more at each boulder
+(defpart 2080
+  :init-specs
+  ((:texture (hotdot effects))
+   (:num 8.0)
+   (:y (meters 0) (meters 1))
+   (:scale-x (meters 0.4) (meters 0.8))
+   (:scale-y :copy scale-x)
+   (:r 192.0 64.0)
+   (:g 192.0 64.0)
+   (:b 128.0)
+   (:a 32.0 96.0)
+   (:vel-y (meters 0.04) (meters 0.16))
+   (:scalevel-x (meters -0.0026666666))
+   (:scalevel-y :copy scalevel-x)
+   (:fade-g -2.1333334)
+   (:fade-b -1.4222223)
+   (:accel-y (meters -0.00016666666) (meters -0.00016666666))
+   (:friction 0.9)
+   (:timer (seconds 1))
+   (:flags (bit2 bit14))
+   (:next-time (seconds 0.1) (seconds 0.297))
+   (:next-launcher 2083)
+   (:conerot-x (degrees 0) (degrees 120))
+   (:conerot-y (degrees 0) (degrees 360))
+   (:conerot-radius (meters 2) (meters 4))))
+
+(defpart 2083
+  :init-specs ((:fade-r 0.0) (:fade-g 0.0) (:fade-b 0.0) (:fade-a -1.0666667)))
+
+(defpart 2082
+  :init-specs
+  ((:texture (hotdot effects))
+   (:num 6.0)
+   (:y (meters 0) (meters 1))
+   (:scale-x (meters 0.3))
+   (:rot-z (degrees 0) (degrees 180))
+   (:scale-y (meters 12))
+   (:r 255.0)
+   (:g 196.0)
+   (:b 64.0)
+   (:a 32.0 64.0)
+   (:scalevel-y (meters 0.85333335))
+   (:fade-g -3.2666667)
+   (:fade-b -1.0666667)
+   (:fade-a -1.6)
+   (:timer (seconds 0.2))
+   (:flags (bit2 bit3 bit14))))
+
+(defpart 2079
+  :init-specs
+  ((:texture (starflash effects))
+   (:num 1.0)
+   (:y (meters 2))
+   (:scale-x (meters 24))
+   (:scale-y :copy scale-x)
+   (:r 255.0)
+   (:g 192.0 32.0)
+   (:b 128.0)
+   (:a 128.0)
+   (:fade-a -2.3272727)
+   (:timer (seconds 0.18))
+   (:flags (bit2 bit3 bit14))))
+
 ;; ---- the pad ----
 
 (deftype klaww-pad (process-drawable) ()
@@ -1142,6 +1209,33 @@
        (klaww-blue-eco-gone))))
   (none))
 
+;; Jak stood on Klaww's rock with no blue eco left (the return ring needs it): one there for him, a little to his side,
+;; clear of Klaww and of the ring; another only once it's gone
+(define *klaww-rock-eco-h* (new 'static 'array handle 1))
+(define *klaww-rock-eco-t* (the-as time-frame 0)) ;; (since when he's been without, 0: he isn't)
+(defbehavior klaww-rock-eco klaww-master ()
+  (let ((boss (the-as klaww-boss (handle->process (-> self boss)))))
+    (cond
+      ((and *target* boss (< 0 (-> boss hp)) (not *arena-lost*)
+            (klaww-jak-on-rock?)
+            (logtest? (-> *target* control status) (cshape-moving-flags onsurf))
+            (not (and (= (-> *target* fact eco-type) (pickup-type eco-blue)) (< 0.0 (-> *target* fact eco-level))))
+            (not (handle->process (-> *klaww-rock-eco-h* 0))))
+       (cond
+         ((zero? *klaww-rock-eco-t*) (set! *klaww-rock-eco-t* (current-time)))
+         ;; (half a second: not as the roar takes his eco and throws him off)
+         ((time-elapsed? *klaww-rock-eco-t* (seconds 0.5))
+          (set! *klaww-rock-eco-t* (the-as time-frame 0))
+          (let* ((c (klaww-spot-at (new 'stack-no-clear 'vector) 0.0 0.0 *klaww-y*))
+                 (deg (/ (atan (- (-> *target* control trans x) (-> c x)) (- (-> *target* control trans z) (-> c z))) 182.04445))
+                 (p (klaww-spot-at (new 'stack-no-clear 'vector) (+ deg 45.0) *klaww-land-r* (+ *klaww-y* 1.0)))
+                 (pp (birth-pickup-at-point p (pickup-type eco-blue) (-> *FACT-bank* eco-single-inc) #t *entity-pool*
+                                            (new 'static 'fact-info :options (fact-options fade) :fade-time (seconds 30)))))
+            (format 0 "[klaww] no blue eco on the rock: one there~%")
+            (set! (-> *klaww-rock-eco-h* 0) (ppointer->handle (the-as (pointer process) pp)))))))
+      (else (set! *klaww-rock-eco-t* (the-as time-frame 0)))))
+  (none))
+
 (defbehavior klaww-bar klaww-master ()
   (let ((e (the-as klaww-boss (handle->process (-> self boss)))))
     (when (and e (< 0 (-> e hp)))
@@ -1665,6 +1759,7 @@
       (klaww-bar)
       (klaww-heat)
       (klaww-came-down)
+      (klaww-rock-eco)
       ;; (a volley's blue eco down: all the launchers work, every phase)
       (when *klaww-blue-new*
         (set! *klaww-blue-new* #f)
@@ -1726,6 +1821,8 @@
   ;; (static, in this file's own memory: no process heap has room for it, and one too small got overrun)
   (set! (-> this heat-info) *klaww-racer-info*)
   (set! *klaww-ring-want* #f)
+  (set! (-> *klaww-rock-eco-h* 0) (the-as handle #f))
+  (set! *klaww-rock-eco-t* (the-as time-frame 0))
   (dotimes (k 16)
     (set! (-> this ring k) (the-as handle #f)))
   ;; (the renderer's look for the fight: Misty's, with the air shimmering over the lava: world.json, klaww-lava)
